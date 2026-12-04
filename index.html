@@ -2517,12 +2517,7 @@ $('btnDrive').onclick=()=>{$('orientPick').hidden=false;};
 $('pickPortrait').onclick=()=>pickDrive('portrait');$('pickLandscape').onclick=()=>pickDrive('landscape');$('pickCancel').onclick=()=>{$('orientPick').hidden=true;};
 // Auto-rotate can stay off: we go full screen and lock the screen the way you chose.
 async function pickDrive(o){$('orientPick').hidden=true;store('golf-orient',o);await enterDrive();
-  try{await screen.orientation.lock(o);}catch(e){log('Could not turn the screen: '+e.message);}
-  // v6.1: what the screen gives the dash (its size, the camera's cut-out), so the layout can be fitted to the phone from the log
-  setTimeout(()=>{if(!driving)return;const pr=document.createElement('div');
-    pr.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
-    document.body.append(pr);const c=getComputedStyle(pr),px=s=>Math.round(parseFloat(c[s]));
-    log(`Drive mode, ${o}: ${innerWidth}×${innerHeight} px, cut-out left ${px('paddingLeft')} right ${px('paddingRight')} top ${px('paddingTop')} bottom ${px('paddingBottom')}, full screen ${document.fullscreenElement?'yes':'no'}`);pr.remove();},1500);}
+  try{await screen.orientation.lock(o);}catch(e){log('Could not turn the screen: '+e.message);}}
 $('btnExitDrive').onclick=exitDrive;
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)exitDrive();});
 document.addEventListener('visibilitychange',()=>{if((connected||rec)&&document.visibilityState==='visible')keepAwake();
