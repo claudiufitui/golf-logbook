@@ -443,7 +443,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.3</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.4</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -1319,13 +1319,18 @@ const CHUNK=60;
 function tripId(){const d=new Date();const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;}
 function newTrip(isDemo){return {id:tripId(),start:Date.now(),last:Date.now(),buf:[],chunk:0,n:0,km:0,fuel:0,idleS:0,hotS:0,engineS:0,stops:0,maxRpm:0,maxBoost:0,maxSpeed:0,maxCoolant:-99,warm80:null,coolStart:live.coolant??null,demo:isDemo,spark:[]};}
 // The thermostat's opening point, read off the radiator outlet sensor (VW group 062). While the thermostat is shut nothing
-// flows through the radiator and that reading sits still or creeps up with the engine's heat; the moment it opens, the cold
-// water in the radiator flows past the sensor and the reading falls. It fell with the engine at 84.6, 83.7 and
-// (after a gap) ≤83.7 °C. Judged only on a real warm-up (engine under 70 °C at the start).
-function thermoStep(t,coolant,radT){
+// flows through the radiator: that reading creeps up slowly with the engine's heat, or drifts down a degree or two a minute in
+// the wind when the radiator still holds warmth from an earlier drive. The moment it opens, the cold water in the radiator
+// flows past the sensor and the reading drops by 25-40 °C within two minutes (four warm-ups: the engine at 82.8-83.7 °C).
+// v6.4: only a drop of 10 °C or more within two minutes counts (v6.3 counted 3 °C at any pace, and once took a warm radiator
+// cooling at speed for an opening at 70 °C), and the opening point is the engine's temperature at the last reading before the
+// drop. Judged only on a real warm-up (engine under 70 °C at the start). tt: seconds into the trip.
+function thermoStep(t,tt,coolant,radT){
   if(coolant==null||radT==null||t.thermoOpen!=null||t.coolStart==null||t.coolStart>=70)return;
-  t.radMax=Math.max(t.radMax??-99,radT);
-  if(coolant>=70&&radT<=t.radMax-3)t.thermoOpen=Math.round(coolant*10)/10;
+  const h=t.radH=(t.radH||[]).filter(x=>tt-x[0]<=120);
+  let pk=null;for(const x of h)if(!pk||x[2]>=pk[2])pk=x;   // the highest reading of the last two minutes (the latest if tied)
+  if(pk&&pk[1]>=70&&radT<=pk[2]-10){t.thermoOpen=Math.round(pk[1]*10)/10;t.radH=null;return;}
+  if(!h.length||tt-h[h.length-1][0]>=2)h.push([tt,coolant,radT]);
 }
 // What the VW link did during a trip: our channel tests, the engine computer's, the longest gap between ours (it tests us
 // after ~1 s without one), repeated packets, drops.
@@ -1400,7 +1405,7 @@ function sampleTrip(now){
   if(rpm>600){rec.runS=(rec.runS||0)+dt;if(rec.runS>60&&rpm>=1200&&live.volt!=null&&(live.coolant??0)>=60)rec.minVolt=Math.min(rec.minVolt??99,live.volt);}else rec.runS=0;
   // Thermostat evidence: the radiator outlet while the engine warms (VW group 062), and the DPF soot estimate.
   if(live.radT!=null&&live.coolant!=null&&live.coolant>=50&&live.coolant<80)rec.radWarm=Math.max(rec.radWarm??-99,Math.round(live.radT));
-  thermoStep(rec,live.coolant,live.radT);
+  thermoStep(rec,(now-rec.start)/1000,live.coolant,live.radT);
   if(live.dpf!=null)rec.dpf=+live.dpf.toFixed(1);
   if(rpm>0&&rpm<1300&&(live.load??0)>85&&(sp??0)>5)rec.lugS=(rec.lugS||0)+dt;
   rec.maxRpm=Math.max(rec.maxRpm,rpm);rec.maxBoost=Math.max(rec.maxBoost,live.boost??0);rec.maxSpeed=Math.max(rec.maxSpeed,sp??0);rec.maxCoolant=Math.max(rec.maxCoolant,live.coolant??-99);
@@ -1414,7 +1419,7 @@ function sampleTrip(now){
 function flushChunk(t){t=t||rec;if(!t)return Promise.resolve();if(t.demo){t.buf=[];return Promise.resolve();}
   const rows=t.buf;t.buf=[];const save=()=>put('trips',{...summary(t),open:true});
   return rows.length?put('chunks',{trip:t.id,i:t.chunk++,rows}).then(save):save();}
-const KEEP=['vwS','radWarm','radMax','thermoOpen','dpf','starts','minVolt','lugS','km','fuel','idleS','hotS','engineS','stops','maxRpm','maxBoost','maxSpeed','maxCoolant','warm80','coolStart','chunk','n','spark','start','id'];
+const KEEP=['vwS','radWarm','thermoOpen','dpf','starts','minVolt','lugS','km','fuel','idleS','hotS','engineS','stops','maxRpm','maxBoost','maxSpeed','maxCoolant','warm80','coolStart','chunk','n','spark','start','id'];
 function summary(t){return {id:t.id,start:t.start,end:t.last||Date.now(),durationS:Math.round(((t.last||Date.now())-t.start)/1000),engineS:Math.round(t.engineS||0),stops:t.stops||0,km:+t.km.toFixed(2),fuelL:+t.fuel.toFixed(3),avgL100:t.km>0.5?+(t.fuel/t.km*100).toFixed(2):null,
   samples:t.n,idleS:Math.round(t.idleS),hotS:Math.round(t.hotS),maxRpm:Math.round(t.maxRpm),maxBoost:+t.maxBoost.toFixed(2),maxSpeed:Math.round(t.maxSpeed),coolantStart:t.coolStart!=null?Math.round(t.coolStart*10)/10:null,maxCoolant:Math.round(t.maxCoolant*10)/10,warmTo80S:t.warm80,
   outsideC:weather.t,minVolt:t.minVolt??null,starts:t.starts||[],restV:coldStart(t)?.restV??null,crankV:coldStart(t)?.crankV??null,lugS:Math.round(t.lugS||0),radWarm:t.radWarm??null,thermoOpenC:t.thermoOpen??null,vw:vwTripStats(t),dpf:t.dpf??null,calib:(t.vwS||0)>(t.engineS||0)/2?1:calib,src:(t.vwS||0)>(t.engineS||0)/2?'vw':'obd',fields:['t'].concat(FIELDS,EXTRA),supported:[...supported],spark:t.spark,demo:t.demo,state:Object.fromEntries(KEEP.map(k=>[k,t[k]]))};}
@@ -1847,19 +1852,27 @@ async function renderHome(){
        `Last start (${when}): ${l.rv!=null?l.rv.toFixed(1)+' V at rest, ':''}cranked at ${l.cv.toFixed(1)} V.${cmp} At rest, 12.4 V or more is a charged battery.`));}}
   const volts=recent.map(x=>x.minVolt).filter(v=>v!=null);
   if(volts.length){const mv=Math.min(...volts);H.push(mv>=13.2?hline('ok','Alternator: charging fine',`Lowest while driving: ${mv.toFixed(1)} V.`):hline('warn','Alternator: check',`Dropped to ${mv.toFixed(1)} V while driving above 1200 rpm. It should stay above 13.2 V.`));}
-  const longT=trips.filter(x=>(x.engineS||0)>=600&&x.maxCoolant>0).slice(0,5);
-  if(longT.length){const mc=Math.round(Math.max(...longT.map(x=>x.maxCoolant))*10)/10;
-    // VW's figure for this engine (workshop manual, 1.9 TDI unit injector): starts opening at about 87 °C, fully open at about
-    // 102 °C. Measured on this car from the radiator outlet sensor (thermoOpenC): the radiator starts taking coolant with the
-    // engine at ~84 °C, three warm-ups in a row. That's why it settles in the mid-80s in winter.
-    const ops=trips.map(x=>x.thermoOpenC).filter(v=>v!=null).slice(0,5);
-    const op=ops.length?ops.slice().sort((a,b)=>a-b)[Math.floor(ops.length/2)]:null;
-    const opens=op!=null?` It opens at about ${Math.round(op)}°C on your car (the radiator outlet starts to cool then${ops.length>1?`, ${ops.length} warm-ups`:''}); VW's figure is about 87°C. So in winter it sits in the mid-80s, and runs warmer in summer or under sustained load.`
-      :` VW's figure: it starts opening at about 87°C, so in cold weather it settles in the mid-80s.`;
-    H.push(op!=null&&op<80?hline('warn','Thermostat: opens early',`It lets coolant into the radiator at about ${Math.round(op)}°C (VW: about 87°C), so the engine runs cool. Worth replacing.`)
-      :mc>=83?hline('ok','Thermostat: working',`Holds about ${mc}°C once warm.${opens}`)
-      :mc>=78?hline('warn','Thermostat: under watch',`Only ${mc}°C on trips over 10 minutes. With a working thermostat it should settle around 85°C.`)
-      :hline('bad','Thermostat: probably stuck open',`Only ${mc}°C on trips over 10 minutes. It should settle around 85°C. Worth replacing.`));}
+  // Thermostat, v6.4: judged on evidence only. VW's figure for this engine (workshop manual, 1.9 TDI unit injector): starts
+  // opening at about 87 °C, fully open at about 102 °C; on this car the radiator outlet drops (it opens) with the engine at
+  // 82.8-83.7 °C, which is why it settles in the mid-80s in winter. Evidence: the thermostat seen opening (thermoOpenC), the
+  // engine past 83 °C, or a drive of 20 km or more (enough to warm a working engine even in winter) that stayed under that.
+  // A short drive proves nothing: below freezing, 10 minutes of town driving and idling leave this engine in the 50s, and v6.3,
+  // which judged the hottest of the last five 10-minute trips, called a run of them "under watch", on its way to "probably stuck
+  // open". The latest evidence of the last 30 days decides; with none, it says so.
+  if(trips.some(x=>x.maxCoolant>0)){
+    const month=trips.filter(x=>Date.now()-x.start<30*864e5&&x.maxCoolant>0);
+    const ops=month.filter(x=>x.thermoOpenC!=null).slice(0,5),opv=ops.map(x=>x.thermoOpenC).sort((a,b)=>a-b);
+    const op=opv.length?opv[Math.floor(opv.length/2)]:null;
+    const ev=month.find(x=>x.thermoOpenC!=null||x.maxCoolant>=83||(x.km||0)>=20);
+    const day=x=>new Date(x.start).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),deg=v=>Math.round(v)+'°C';
+    const short=trips[0].maxCoolant>0&&trips[0].maxCoolant<80?' Short drives in the cold end before it warms up that far, which is normal.':'';
+    H.push(op!=null&&op<80?hline('warn','Thermostat: opens early',`It lets coolant into the radiator at about ${deg(op)} (VW: about 87°C), so the engine runs cool. Worth replacing.`)
+      :!ev?hline('','Thermostat: not checked lately','No drive in the last 30 days got the engine warm enough to see it work (it opens in the mid-80s). A drive of 20 km or more checks it.')
+      :ev.thermoOpenC!=null||ev.maxCoolant>=83?hline('ok','Thermostat: working',(op!=null
+        ?`It opens at about ${deg(op)}: the radiator outlet drops as cold coolant comes through (${ops.length>1?ops.length+' warm-ups, the last':'seen'} on ${day(ops[0])}). VW's figure is about 87°C, so in winter it sits in the mid-80s.`
+        :`The engine reached ${deg(ev.maxCoolant)} on ${day(ev)}, past where it opens (VW: about 87°C).`)+short)
+      :ev.maxCoolant<75?hline('bad','Thermostat: probably stuck open',`A ${Math.round(ev.km)} km drive on ${day(ev)} only reached ${deg(ev.maxCoolant)}. A working one lets this engine settle in the mid-80s. Worth replacing.`)
+      :hline('warn','Thermostat: under watch',`A ${Math.round(ev.km)} km drive on ${day(ev)} peaked at ${deg(ev.maxCoolant)}. With a working thermostat it settles in the mid-80s.`));}
   let dtc=null;try{dtc=JSON.parse(recall('golf-dtc')||'null');}catch(e){}
   if(dtc)H.push(dtc.mil||dtc.count?hline('bad','Fault codes stored',`${dtc.count} code${dtc.count===1?'':'s'}, warning light ${dtc.mil?'on':'off'}. Read them in the Car tab and send them to Claude.`):hline('ok','Fault codes: none',`Checked ${new Date(dtc.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}.`));
   const lastLong=trips.find(x=>(x.hotS||0)>=600);
@@ -1935,10 +1948,13 @@ $('btnPriceCancel').onclick=()=>{$('priceForm').hidden=true;};
 
 // Numbers worked out from a trip's own rows: when the car first moved, the fuel burned standing still, the hardest acceleration
 // and braking (the car's own speed over a second), seconds above the warm-up rev limit, and rolling above 25 km/h in gear with
-// the injectors off (fuel cut) against rolling at idle revs (out of gear, or the clutch down). 'mv' marks trips worked out.
+// the injectors off (fuel cut) against rolling at idle revs (out of gear, or the clutch down), and the thermostat's opening
+// point. 'mv' marks trips worked out: 2 since v6.4, whose stricter opening test went back over every stored trip.
 function tripMetrics(t,rows){
   const F=t.fields||[],ix=k=>F.indexOf(k);
-  const iT=ix('t'),iR=ix('rpm'),iS=ix('speed'),iG=ix('gpsSpeed'),iC=ix('coolant'),iL=ix('lph'),iA=ix('accg');
+  const iT=ix('t'),iR=ix('rpm'),iS=ix('speed'),iG=ix('gpsSpeed'),iC=ix('coolant'),iL=ix('lph'),iA=ix('accg'),iRad=ix('radT');
+  // (trips from before the start temperature was kept: the first coolant reading stands in for it)
+  const th={coolStart:t.coolantStart??(iC>=0?rows.find(r=>r[iC]!=null)?.[iC]??null:null)};
   let prev=null,driveOff=null,idleL=0,accMax=0,brkMax=0,coldOver=0,cut=0,neutral=0;
   for(const r of rows){const tt=r[iT];if(tt==null)continue;const dt=prev==null?0:Math.min(3,Math.max(0,tt-prev));prev=tt;
     const rpm=iR>=0?(r[iR]??0):0,sp=(iS>=0?r[iS]:null)??(iG>=0?r[iG]:null),c=iC>=0?r[iC]:null,lph=iL>=0?r[iL]:null,a=iA>=0?r[iA]:null;
@@ -1946,13 +1962,15 @@ function tripMetrics(t,rows){
     if(rpm>300&&(sp??0)<2&&lph!=null)idleL+=lph*dt/3600;
     if(a!=null&&Math.abs(a)<1.2){accMax=Math.max(accMax,a);brkMax=Math.min(brkMax,a);}
     const lim=rpmLimit(c);if(lim!=null&&rpm>lim)coldOver+=dt;
-    if((sp??0)>25){if(lph!=null&&lph<0.15&&rpm>1000)cut+=dt;else if(rpm>0&&rpm<950)neutral+=dt;}}
-  return {mv:1,driveOffS:driveOff!=null?Math.round(driveOff):null,idleL:+idleL.toFixed(3),accMax:+accMax.toFixed(2),brkMax:+brkMax.toFixed(2),
-    coldOverS:Math.round(coldOver),cutS:Math.round(cut),neutralS:Math.round(neutral)};
+    if((sp??0)>25){if(lph!=null&&lph<0.15&&rpm>1000)cut+=dt;else if(rpm>0&&rpm<950)neutral+=dt;}
+    if(iRad>=0)thermoStep(th,tt,c,r[iRad]);}
+  return {mv:2,driveOffS:driveOff!=null?Math.round(driveOff):null,idleL:+idleL.toFixed(3),accMax:+accMax.toFixed(2),brkMax:+brkMax.toFixed(2),
+    coldOverS:Math.round(coldOver),cutS:Math.round(cut),neutralS:Math.round(neutral),
+    ...(rows.length?{thermoOpenC:th.thermoOpen??null}:{})};   // a trip whose rows are gone keeps what it had
 }
 let metricsBusy=false;
 async function ensureMetrics(trips){if(metricsBusy)return;metricsBusy=true;
-  try{for(const t of trips){if(t.mv||t.open||t.demo)continue;Object.assign(t,tripMetrics(t,await tripRows(t.id)));await put('trips',t);}}
+  try{for(const t of trips){if((t.mv||0)>=2||t.open||t.demo)continue;Object.assign(t,tripMetrics(t,await tripRows(t.id)));await put('trips',t);}}
   catch(e){log('Trip numbers: '+e.message);}finally{metricsBusy=false;}}
 
 // Golfozaur: the coolant's colour on a T. rex skull. Dark, jaw shut, when there's no trip; the jaw opens a little while the
