@@ -306,8 +306,25 @@ body.drive-full .tabbar{display:none!important}
 @media (prefers-reduced-motion:reduce){.cluster *{transition:none!important}.tach .chev{animation:none!important}}
 body.drive-full .top{display:none!important}
 body.drive-full main{max-width:none}
-body.drive-full main{padding-block:8px;padding-left:max(10px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));padding-right:max(10px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));height:100dvh}
-body.drive-full .cluster{height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+/* v6.6: portrait edge to edge too. The frame sat 8-10 px in from the sides and below the strip the camera's cut-out takes,
+   so on a phone with a cut-out about 70 px of page showed above it. Now the background reaches every edge and corner, and
+   only the content keeps clear of the cut-out and the gesture bar, by padding inside the frame. */
+body.drive-full .app{padding-top:0}
+body.drive-full::before{display:none}
+body.drive-full main{padding:0;height:100dvh}
+body.drive-full .cluster{height:100dvh;border-radius:0;padding:max(10px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+/* v6.6: portrait, staggered. The rev dial sits right under the camera's strip (there were about 30 px of nothing above it),
+   the coolant dial under it on the left with its numbers on its right, the boost dial lower on the right with its numbers on
+   its left. Each half dial takes 57% of the width (it was under half), and its value is a size up. */
+@media (orientation:portrait){
+  body.drive-full .cluster{grid-template-areas:"tach tach" "cool cool" "boost boost" "mfa1 mfa2" "foot1 foot2";align-content:space-between;row-gap:0}
+  body.drive-full .cluster .mini{width:100%;max-width:none;display:grid;grid-template-rows:auto auto;align-items:center;column-gap:4px}
+  body.drive-full .cluster .cool{grid-template-columns:57% 1fr;grid-template-areas:"dial mv" "dial ml"}
+  body.drive-full .cluster .boost{grid-template-columns:1fr 57%;grid-template-areas:"mv dial" "ml dial"}
+  body.drive-full .mini .dial{grid-area:dial}
+  body.drive-full .mini .mv{grid-area:mv;align-self:end;justify-self:center;font-size:44px;margin-top:0}
+  body.drive-full .mini .ml{grid-area:ml;align-self:start;justify-self:center;margin-top:9px;white-space:normal;text-align:center}
+}
 /* Landscape: the rev dial in the middle at full height, coolant on its left, boost on its right, the trip computer under each.
    v6.1: edge to edge. The frame sat inside a margin as wide as the camera's cut-out, on both sides, which showed as
    black bars. Now the background and the content both reach the sides, with no allowance for the cut-out: in landscape the
@@ -343,7 +360,6 @@ body.drive-full .cluster{height:calc(100dvh - 16px - env(safe-area-inset-top,0px
 .orientpick .pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border-radius:24px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:700 clamp(26px,7vw,44px)/1 var(--display);cursor:pointer}
 .orientpick .pick svg{width:clamp(72px,22vw,140px);height:auto}
 .orientpick .pick:active{background:var(--panel2)}
-.orientpick .pickx{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:18px}
 
 /* v5.10 ---------------------------------------------------------------------------------------------------------------------- */
 /* A step up in the rev limit, and the engine reaching 80 °C, show as a pulse: the phone rides on mute. */
@@ -440,11 +456,10 @@ details.sub>.inner{padding:0 0 14px}
 <div class="orientpick" id="orientPick" hidden>
   <button class="pick" id="pickPortrait"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17.0" y="8.0" width="30" height="48" rx="6" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="32" cy="50.0" r="2.5" fill="currentColor"/></svg><span>Portrait</span></button>
   <button class="pick" id="pickLandscape"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8.0" y="17.0" width="48" height="30" rx="6" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="50.0" cy="32" r="2.5" fill="currentColor"/></svg><span>Landscape</span></button>
-  <button class="pickx" id="pickCancel" aria-label="Cancel">✕</button>
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.5</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.6</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -2597,27 +2612,33 @@ $('btnSendLog').onclick=async()=>{const b=$('btnSendLog');if(!gh.token){b.textCo
   try{await ghPut(`logs/${tripId()}.txt`,logLines.join('\n')+(VW.log.length?'\n\n--- VW lab ---\n'+VW.log.join('\n'):''),'App log');b.textContent='Sent ✓';}catch(e){b.textContent='Failed: '+e.message;}
   setTimeout(()=>b.textContent='Send log to Claude',4000);};
 $('btnVwTest').onclick=()=>vRun('test');$('btnVwScan').onclick=()=>vRun('scan');
-// Drive mode: the big cockpit, full screen. Leaving full screen (the back gesture) brings you home. v6.5: no ✕ any more;
-// where full screen didn't happen, a step in the history stands in for it, so back still leaves the dashboard, not the app.
+// Drive mode: the big cockpit, full screen. Leaving full screen (the back gesture) brings you home. No ✕ any more, on the
+// dashboard (v6.5) or on the portrait/landscape choice before it (v6.6). DRIVE goes full screen first, so the choice already
+// fills the screen and back closes it the way it closes the dashboard. Where full screen isn't available, one step in the
+// history stands in for it, so back still leaves Drive mode, not the app.
 let driving=false,driveStep=false;
-async function enterDrive(){driving=true;tv=null;document.body.classList.add('drive-full');
-  document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='view-drive');keepAwake();
-  try{await document.documentElement.requestFullscreen();}catch(e){}
+async function goFull(){
+  if(!document.fullscreenElement){try{await document.documentElement.requestFullscreen();}catch(e){}}
   if(!document.fullscreenElement&&!driveStep){history.pushState({drive:1},'');driveStep=true;}
 }
-window.addEventListener('popstate',()=>{if(driveStep){driveStep=false;exitDrive();}});
+function leaveDriveFlow(){$('orientPick').hidden=true;exitDrive();}   // exitDrive returns at once if only the choice was open
+async function enterDrive(){driving=true;tv=null;document.body.classList.add('drive-full');
+  document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='view-drive');keepAwake();
+  await goFull();
+}
+window.addEventListener('popstate',()=>{if(driveStep){driveStep=false;leaveDriveFlow();}});
 async function exitDrive(){if(!driving)return;driving=false;document.body.classList.remove('drive-full');
   if(driveStep){driveStep=false;history.back();}   // left some other way: take the stand-in step back out of the history
   const cur=document.querySelector('nav button[aria-current="true"]')?.dataset.view||'home';
   document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='view-'+cur);
   try{screen.orientation.unlock();}catch(e){}
   try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}renderHome();}
-$('btnDrive').onclick=()=>{$('orientPick').hidden=false;};
-$('pickPortrait').onclick=()=>pickDrive('portrait');$('pickLandscape').onclick=()=>pickDrive('landscape');$('pickCancel').onclick=()=>{$('orientPick').hidden=true;};
+$('btnDrive').onclick=async()=>{$('orientPick').hidden=false;await goFull();};
+$('pickPortrait').onclick=()=>pickDrive('portrait');$('pickLandscape').onclick=()=>pickDrive('landscape');
 // Auto-rotate can stay off: we go full screen and lock the screen the way you chose.
 async function pickDrive(o){$('orientPick').hidden=true;store('golf-orient',o);await enterDrive();
   try{await screen.orientation.lock(o);}catch(e){log('Could not turn the screen: '+e.message);}}
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)exitDrive();});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)leaveDriveFlow();});
 document.addEventListener('visibilitychange',()=>{if((connected||rec)&&document.visibilityState==='visible')keepAwake();
   // Hidden (screen off, or another app in front), Chrome slows a page's timers down to about once a second, and VW mode
   // can't acknowledge the engine computer's packets in time. Logged so a drop can be matched against it.
