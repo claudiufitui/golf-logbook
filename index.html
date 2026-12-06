@@ -117,15 +117,15 @@ label.check input{width:20px;height:20px;accent-color:var(--accent)}
 .k{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .livebar .v{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:4px}
 .u{font-family:var(--mono);font-size:10.5px;color:var(--dim);white-space:nowrap}
-.hero-actions{display:flex;gap:8px;flex-wrap:wrap}
-.btn.drive{flex:1 1 200px;min-height:56px;font-size:17px;background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
-.btn.drive svg{width:22px;height:22px}
-.hero-actions .btn:not(.drive){flex:1 1 140px}
-/* v6.3 START/STOP, like a car's push button: a dark face in a bezel with a ring that lights up. Off: dark. Looking for the
-   adapter: indigo, pulsing. Holding it: indigo. Engine on: crimson. Held to stop with the engine on, the ring fills in white. */
-.hero-actions{align-items:center;flex-wrap:nowrap;gap:14px}
-.hero-btns{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.hero-btns .btn{flex:none;width:100%}
+/* v6.3 START/STOP, like a car's push button: a dark face in a bezel with a ring that lights up (v6.5: blue while it says START,
+   red while it says STOP, pulsing while it looks for the adapter). Held to stop with the engine on, the ring fills in white.
+   v6.5: Drive mode is its twin, the same size, the two side by side like buttons on a console: a steering wheel and DRIVE on
+   the same dark face, in a plain steel ring, since it opens a view and has no state of its own to light up. */
+.hero-actions{display:flex;align-items:center;justify-content:center;gap:clamp(28px,10vw,44px);margin-top:2px}
+.ss.dm{--ring:#77838d;--glow:rgba(255,255,255,.06)}
+.ss.dm .ss-face{gap:5px}
+.ss.dm .wheel{width:30px;height:30px;color:var(--fg)}
+.ss.dm b{color:var(--fg);opacity:.85}
 .ss{--ring:#2b333b;--glow:transparent;position:relative;flex:none;width:96px;height:96px;border-radius:50%;padding:0;border:0;cursor:pointer;
   background:radial-gradient(circle at 50% 30%,#46505a,#1b2128 55%,#0b0f12);box-shadow:0 3px 12px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.14);
   -webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
@@ -134,16 +134,18 @@ label.check input{width:20px;height:20px;accent-color:var(--accent)}
   background:radial-gradient(circle at 50% 28%,#252d35,#0f1418 72%);box-shadow:inset 0 2px 7px rgba(0,0,0,.75)}
 .ss b{font:600 11px/1 var(--gauge);letter-spacing:.16em;padding-left:.16em;color:#56616b}
 .ss[data-s=off] .w1,.ss:not([data-s=off]) .w2{font-size:16px;color:var(--fg);text-shadow:0 0 10px rgba(255,255,255,.3)}
-.ss[data-s=look]{--ring:var(--indigo);--glow:color-mix(in srgb,var(--indigo) 55%,transparent)}.ss[data-s=look]::before{animation:ssPulse 1.4s ease-in-out infinite}
-.ss[data-s=on]{--ring:var(--indigo);--glow:color-mix(in srgb,var(--indigo) 75%,transparent)}
-.ss[data-s=run]{--ring:var(--crimson);--glow:color-mix(in srgb,var(--crimson) 60%,transparent)}
+/* v6.5: blue while it says START, red while it says STOP, the same red for the whole session, engine running or not. In v6.3
+   the ring turned from red to blue as the engine stopped, which read as the app having stopped by itself. */
+.ss[data-s=off]{--ring:var(--indigo);--glow:color-mix(in srgb,var(--indigo) 55%,transparent)}
+.ss[data-s=look],.ss[data-s=on],.ss[data-s=run]{--ring:var(--crimson);--glow:color-mix(in srgb,var(--crimson) 60%,transparent)}
+.ss[data-s=look]::before{animation:ssPulse 1.4s ease-in-out infinite}
 .ss:active .ss-face{box-shadow:inset 0 3px 9px rgba(0,0,0,.9)}
 @keyframes ssPulse{50%{opacity:.35}}
 .ss-prog{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
 .ss-prog circle{fill:none;stroke:var(--fg);stroke-width:4;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
 .ss.holding .ss-prog circle{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
-.ss-hint{display:block;margin-top:-6px;font:500 12.5px var(--body);color:var(--soft)}
-#tripInfo:empty{display:none}
+.ss-hint{display:block;margin-top:-6px;font:500 12.5px var(--body);color:var(--soft);text-align:center}
+#tripInfo{display:block;text-align:center}#tripInfo:empty{display:none}
 
 /* ---- stats ---- */
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 10px}
@@ -336,7 +338,6 @@ body.drive-full .cluster{height:calc(100dvh - 16px - env(safe-area-inset-top,0px
   #mini .mv.hot b{color:var(--bad)}#mini .mv.cold b{color:var(--fg)}
 }
 
-.exitdrive{position:fixed;top:calc(6px + env(safe-area-inset-top,0px));right:calc(6px + env(safe-area-inset-right,0px));z-index:5;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);color:var(--muted);font-size:15px;opacity:.55;cursor:pointer}
 .orientpick{position:fixed;inset:0;z-index:50;display:grid;grid-template-columns:1fr;grid-auto-rows:1fr;gap:16px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--bg)}
 @media (orientation:landscape){.orientpick{grid-template-columns:1fr 1fr;grid-auto-rows:auto}}
 .orientpick .pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border-radius:24px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:700 clamp(26px,7vw,44px)/1 var(--display);cursor:pointer}
@@ -443,7 +444,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.4</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.5</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -483,9 +484,9 @@ details.sub>.inner{padding:0 0 14px}
             <svg class="ss-prog" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42.2" pathLength="100"/></svg>
             <span class="ss-face" aria-hidden="true"><b class="w1">START</b><b class="w2">STOP</b></span>
           </button>
-          <div class="hero-btns">
-          <button class="btn drive" id="btnDrive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.5 10.5c3-1 5.8-1.5 8.5-1.5s5.5.5 8.5 1.5M10 13.8l-3 6.4M14 13.8l3 6.4"/></svg>Drive mode</button>
-          </div>
+          <button class="ss dm" id="btnDrive" aria-label="Drive mode: the dashboard">
+            <span class="ss-face" aria-hidden="true"><svg class="wheel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.5 10.5c3-1 5.8-1.5 8.5-1.5s5.5.5 8.5 1.5M10 13.8l-3 6.4M14 13.8l3 6.4"/></svg><b>DRIVE</b></span>
+          </button>
         </div>
         <span class="ss-hint" id="ssHint" hidden>Hold STOP to end the trip while the engine runs</span>
         <span class="muted small" id="tripInfo"></span>
@@ -533,7 +534,6 @@ details.sub>.inner{padding:0 0 14px}
 
     <!-- DRIVE MODE -->
     <section class="view" id="view-drive" hidden>
-      <button class="exitdrive" id="btnExitDrive" aria-label="Leave drive mode">✕</button>
       <div class="cluster" id="cockpit">
         <div class="dial tach">
           <svg viewBox="0 0 400 400" aria-hidden="true">
@@ -903,32 +903,33 @@ function onDisconnect(){
 }
 // Keep trying quietly while the page is open: the adapter sleeps when the car is off, and you may walk away and come back.
 let reconTimer=null,reconSince=null;
-let parkedSince=null;   // the engine was off for 15 min: we let the adapter go to sleep and stopped looking for it (v6.1)
+let parkedSince=null;   // the session ended on its own (an hour off, the adapter out of reach): "Car parked" until START
 function scheduleReconnect(delay=8000){
   reconSince=reconSince??Date.now();
-  // lost during a stop (walked away) and the engine off for 15 min since it last ran in this session: the session ends
-  if(lastRunAt>sessionAt&&Date.now()-lastRunAt>PAUSE_MAX){log('Engine off for 15 min and no adapter in reach: the session ends');reconSince=null;
-    wantConnected=false;parkedSince=Date.now();chip('chipBt','Car parked');stopGps();try{wake?.release();}catch(e){}tripAuto();renderStatus();return;}
-  if(Date.now()-reconSince>30*60000){log('Stopped trying to reconnect after 30 min');reconSince=null;wantConnected=false;chip('chipBt','Adapter off');stopGps();try{wake?.release();}catch(e){}tripAuto();renderStatus();return;}
+  if(unattended()){endUnattended();return;}
   clearTimeout(reconTimer);
   reconTimer=setTimeout(async()=>{if(connected||!wantConnected)return;autoMode=true;try{await openLink();}catch(e){log('Reconnect: '+e.message);}autoMode=false;if(!connected)scheduleReconnect();else reconSince=null;},delay);
 }
-// v6.1: the adapter now stays through a stop, for the 15 min a trip waits (PAUSE_MAX), so a restart is caught the
-// moment it happens, steps and all. Until v6.0 it was let go 90 s after the engine stopped and only looked in on once a minute,
-// so a restart could go unnoticed for up to a minute, the car already moving. Awake for those 15 minutes, the adapter takes
-// about what a second or two of glow plugs takes from the battery. After them it goes to sleep and the app stops looking.
-// Opening the app (or bringing it back to the front) connects again.
-function parkCar(){
-  log('Engine off for 15 min: letting the adapter go so it can sleep. START connects again.');
-  parkedSince=Date.now();offSince=null;waitStart=false;vbuf=[];wantConnected=false;clearTimeout(reconTimer);reconSince=null;
-  stopGps();try{wake?.release();}catch(e){}
-  dropLink();renderStatus();
-}
+// v6.1: the adapter stays through a stop, so a restart is caught the moment it happens, steps and all (until v6.0 it was let
+// go 90 s after the engine stopped, and a restart could go unnoticed for up to a minute, the car already moving). Awake, the
+// adapter draws a few hundredths of an amp: an hour of it takes from the battery about what a few seconds of glow plugs do.
 // v6.3 START/STOP: opening the app no longer reaches for the car; START starts a session. The app finds the adapter (the one
-// paired before, or one picked from a list the first time), reads the battery at rest and stays with it through stops, until
-// STOP, or until the engine has been off for 15 minutes. STOP ends the trip there and then (it replaced "End trip now") and
-// lets go of the adapter. While the engine runs it has to be held for a second, as in a car, so that a brush of the thumb
-// can't cut a trip short.
+// paired before, or one picked from a list the first time), reads the battery at rest and stays with it through stops. STOP
+// ends the trip there and then (it replaced "End trip now") and lets go of the adapter. While the engine runs it has to be
+// held for a second, as in a car, so that a brush of the thumb can't cut a trip short.
+// v6.5: the trip waits through any stop, however long, until STOP. It ends on its own only when the engine has been off for an
+// hour AND the adapter has been out of reach for 5 minutes (a Bluetooth blip doesn't count): still connected means the phone
+// is by the car and the trip is being kept on purpose; gone for that long means STOP was forgotten. v6.1-v6.4 ended it after
+// 15 minutes with the engine off, by the car or not, and gave up looking for the adapter after 30.
+const LONG_OFF=60*60000,AWAY_MS=5*60000;
+const unattended=()=>!connected&&wantConnected&&reconSince!=null&&Date.now()-reconSince>=AWAY_MS&&Date.now()-Math.max(lastRunAt,sessionAt)>=LONG_OFF;
+function endUnattended(){
+  log('Engine off for an hour and the adapter out of reach for 5 min: the trip ends here, and the app stops looking for the adapter');
+  parkedSince=Date.now();wantConnected=false;clearTimeout(reconTimer);reconSince=null;waitStart=false;vbuf=[];
+  stopGps();try{wake?.release();}catch(e){}
+  if(paused){const t=paused;paused=null;closeTrip(t);}   // it keeps its own end: the moment the engine stopped
+  chip('chipBt','Car parked');renderTripState(true);renderStatus();
+}
 let sessionAt=0;
 // the engine counts as running while a trip records, or revs came in the last 2.5 s (a reading kept after the engine stops doesn't)
 const HOLD_MS=1000,engineOn=()=>!!rec||((live.rpm??0)>300&&performance.now()-(fresh.rpm||0)<2500);
@@ -946,7 +947,7 @@ async function startSession(){
 async function stopSession(why){
   log(why||'STOP pressed: letting go of the adapter');
   // the link goes first, so no new trip can start from the running engine while this one is being closed
-  wantConnected=false;clearTimeout(reconTimer);reconSince=null;offSince=null;waitStart=false;
+  wantConnected=false;clearTimeout(reconTimer);reconSince=null;waitStart=false;
   pollGen++;   // a reading still on its way from the adapter is dropped, not applied
   if(connected||linking)dropLink();
   // and the last readings go with it: revs kept from a running engine would start a new trip the moment this one closes
@@ -1164,7 +1165,7 @@ function noteStart(){
   try{const h=JSON.parse(recall('golf-batt')||'[]');h.push({...pendingStart,curve:undefined});store('golf-batt',JSON.stringify(h.slice(-60)));}catch(e){}
   vbuf=[];
 }
-let replies=0,hzT=performance.now(),reqMs=0,pollGen=0,offSince=null,waitStart=false;
+let replies=0,hzT=performance.now(),reqMs=0,pollGen=0,waitStart=false;
 // One routine talks to the adapter at a time. The reading loops (poll, vwPoll) count themselves in and out; anything else
 // that needs the adapter (fault codes, the VW lab, switching the data source) stops them and waits until they have let go.
 // Earlier, those routines only waited a fixed 0.5 s, so their commands could land in the middle of a VW exchange.
@@ -1222,19 +1223,11 @@ async function poll(){loopsRunning++;try{
       if(lateInit&&!stopped()){await finishInit();return poll();}   // only after the start, so the crank dip is caught first
       expireStale();tick();
       if(stopped()){
-        waitStart=true;
-        // v5.9: waiting in VW mode, the battery alone doesn't say "off" (13.2-13.4 V at idle): the engine computer's answer does,
-        // or under 13.0 V.
-        const offV=vwWait?13.0:13.5;
-        if(silent()&&!gpsMoving()&&(!((live.volt??0)>=offV)||(vwWait&&(VWL.offAt||0)>lastRunAt))){offSince=offSince??performance.now();
-          // The engine off for 15 min (v6.1, was 90 s): let the adapter go so it can sleep and spare the battery (parkCar).
-          if(performance.now()-offSince>PAUSE_MAX){parkCar();return;}}
-        else offSince=null;
+        waitStart=true;   // connected while the engine is off: the adapter stays until STOP (v6.5), watching for the next start
         const until=performance.now()+1000;
         while(performance.now()<until&&connected&&gen===pollGen){const v=await readVoltage();if(v!=null){vbuf.push({t:Date.now(),v});if(vbuf.length>1500)vbuf.splice(0,300);}}
         tick();continue;}
     }
-    offSince=null;
     if(src==='vw'&&VWL.fellBack&&performance.now()-(VWL.fbAt||0)>90000&&(live.rpm??0)>300){   // 90 s after falling back (v5.8: 3 min after a refused start)
       VWL.fbAt=performance.now();log('VW mode: trying again after falling back');VWL.reopening=true;
       try{
@@ -1338,9 +1331,9 @@ function vwTripStats(t){
   if(!t.vw0||!t.vwS)return null;const d=(k,b)=>Math.max(0,(VW[k]||0)-(b||0));
   return {ourTests:d('ourTests',t.vw0.our),ecuTests:d('ecuTests',t.vw0.ecu),longestGapS:+((VW.maxGap||0)/1000).toFixed(2),repeats:d('retx',t.vw0.retx),drops:d('drops',t.vw0.drops)};
 }
-const PAUSE_MAX=15*60000;
 let paused=null,pausedAt=null;
-// Engine on → trip runs. Engine off → pause. Back within 15 min → same trip. Otherwise it closes.
+// Engine on → trip runs. Engine off → pause. The engine back, however much later → the same trip (v6.5). It closes with STOP,
+// or on its own after an hour off with the adapter out of reach (endUnattended).
 let lastRunAt=0,engOn=false,engFlip=null;
 function tripAuto(){
   // A dropped VW channel (or a 15 s fault-code read) made rpm vanish for a while, and the trip "paused, engine off"
@@ -1361,29 +1354,30 @@ function tripAuto(){
   const engineOn=engOn;
   // A trip starts or resumes only inside a session: after STOP, nothing the adapter still says can open one.
   if(engineOn&&!rec&&wantConnected){
-    if(paused&&Date.now()-pausedAt<PAUSE_MAX){rec=paused;paused=null;
+    if(paused){rec=paused;paused=null;
       // v5.9: a stop only if the engine really stopped: a start was seen, the engine computer said "off", or the pause was long.
       // A pause that was only the app losing the adapter (a reconnect) is engine time.
       const stop=!!pendingStart||(VWL.offAt||0)>=pausedAt-10000||Date.now()-pausedAt>60000;
       if(stop)rec.stops++;else rec.engineS+=(Date.now()-pausedAt)/1000;
       rec.last=Date.now();if(pendingStart){(rec.starts=rec.starts||[]).push(pendingStart);pendingStart=null;}log('Trip resumed '+rec.id+(stop?'':' (the engine never stopped)'));renderTripState(true);}
-    else{if(paused)closeTrip(paused);paused=null;rec=newTrip(demo);if(pendingStart&&Date.now()-pendingStart.at<60000){rec.starts=[pendingStart];}pendingStart=null;
+    else{rec=newTrip(demo);if(pendingStart&&Date.now()-pendingStart.at<60000){rec.starts=[pendingStart];}pendingStart=null;
       rec.vw0={our:VW.ourTests||0,ecu:VW.ecuTests||0,retx:VW.retx||0,drops:VW.drops||0};VW.maxGap=0;
       log('Trip started '+rec.id);renderTripState(true);}
   }else if(!engineOn&&rec){
     const t=rec;rec=null;paused=t;pausedAt=Date.now();flushChunk(t);saveTripLog(t);log('Trip paused, engine off');renderTripState(true);
   }
-  if(paused&&Date.now()-pausedAt>=PAUSE_MAX){closeTrip(paused);paused=null;}
+  // a trip left paused with no session looking for the adapter (one that couldn't be picked up after a reload) closes after the hour
+  if(paused&&!wantConnected&&!connected&&Date.now()-pausedAt>=LONG_OFF){closeTrip(paused);paused=null;}
   renderTripState();
 }
-setInterval(()=>{if(!connected&&!demo)tripAuto();},30000);
+setInterval(()=>{if(!connected&&!demo){tripAuto();if(unattended())endUnattended();}},30000);
 let tripStateT=0;
 function renderTripState(force){
   const nowMs=Date.now();if(!force&&nowMs-tripStateT<1000)return;tripStateT=nowMs;
   const c=$('tripState'),i=$('tripInfo');
   $('miniDot').className='mdot'+(rec?' rec':connected?' ok':'');$('miniTrip').textContent=rec?'REC '+fmt((Date.now()-rec.start)/1000)+' · '+rec.km.toFixed(1)+' km':paused?'Paused':connected?'Connected':'Not connected';
   if(rec){c.className='chip rec';c.textContent='Trip '+fmt((Date.now()-rec.start)/1000);i.textContent=rec.km.toFixed(1)+' km'+(rec.demo?' · demo':'');$('chipRec').hidden=false;$('chipRec').textContent=c.textContent;}
-  else if(paused){const left=Math.max(0,PAUSE_MAX-(Date.now()-pausedAt));c.className='chip warn';c.textContent='Paused';i.textContent='continues if you start within '+Math.ceil(left/60000)+' min';$('chipRec').hidden=true;}
+  else if(paused){c.className='chip warn';c.textContent='Paused';i.textContent='carries on when you start again';$('chipRec').hidden=true;}
   else{c.className='chip';c.textContent='No trip';i.textContent=connected?'starts with the engine':'';$('chipRec').hidden=true;}
 }
 function sampleTrip(now){
@@ -1485,11 +1479,11 @@ $('btnGhSave').onclick=()=>{const tok=$('ghToken').value.trim();gh.repo=$('ghRep
 $('btnGhSync').onclick=()=>syncPending(true);
 window.addEventListener('online',()=>syncPending());
 async function endTripNow(){const t=rec||paused;rec=null;paused=null;await closeTrip(t);renderTripState(true);}
-// After a reload: pick up a trip that paused recently, close older ones.
+// After a reload: pick up a trip that paused less than an hour ago, close older ones (nothing held the adapter meanwhile).
 async function reviveTrips(){
   const open=(await getAll('trips')).filter(t=>t.open);
   for(const t of open){
-    if(Date.now()-t.end<PAUSE_MAX&&t.state&&!paused){paused={...newTrip(false),...t.state,buf:[],last:t.end};pausedAt=t.end;log('Picked up paused trip '+t.id);}
+    if(Date.now()-t.end<LONG_OFF&&t.state&&!paused){paused={...newTrip(false),...t.state,buf:[],last:t.end};pausedAt=t.end;log('Picked up paused trip '+t.id);}
     else{t.open=false;await put('trips',t);}
   }
   renderTripState(true);
@@ -1736,7 +1730,7 @@ function hline(state,title,detail){return `<li><span class="dot ${state}"></span
 // that minute (SETTLE_MS), then the steps, from the readings taken since. Step 1 then shows the battery before the key, not
 // at rest: it still carries the drive's charge.
 const REST_MS=2000,SETTLE_MS=60000;
-const afterDrive=now=>lastRunAt>0&&now-lastRunAt<PAUSE_MAX;   // a stop within a trip, not the first start
+const afterDrive=now=>lastRunAt>0&&now-lastRunAt<LONG_OFF;   // a stop within a trip, not the first start
 // The latest turn of the key that still holds: a step 0.2 V under the 1.5 s before it (startPhases' rule) that lasts half a
 // second, so a door lock's blip doesn't count. Off again once the battery is back within 0.1 V of rest for 3 s.
 function keyStep(b,restV){
@@ -1786,8 +1780,8 @@ function renderStatus(){
   // Titles short enough for one line on a narrow phone, every line under it at most three lines.
   if(demo){title='Demo';text='Invented values, not your car.';}
   else if(connected&&((live.rpm??0)>300||rec)){st='run';sl=VWL.live?'Live · VW direct':obdLive?'Live · standard OBD':'Reconnecting';title='Engine on';
-    const fresh=u.ok&&now-u.at<180000;text=(fresh?'Start recorded. ':'')+'Tap Drive mode once the phone is on its stand.';if(fresh)S={k:'done'};}
-  else if(parkedSince){sl='Adapter asleep';title='Car parked';text='The engine was off for 15 minutes, so the adapter went to sleep. Press START with the key out.';}
+    const fresh=u.ok&&now-u.at<180000;text=(fresh?'Start recorded. ':'')+'Tap DRIVE once the phone is on its stand.';if(fresh)S={k:'done'};}
+  else if(parkedSince){sl='Trip ended';title='Car parked';text='Off for an hour with the adapter out of reach, so the trip ended. Press START with the key out.';}
   else if(connected){st='conn';sl='Adapter connected';
     // just after a start, until the engine computer answers (once it has, and the engine stops again, the battery decides)
     const justStarted=u.at&&now-u.at<90000&&!(lastRunAt>u.at);
@@ -1801,7 +1795,7 @@ function renderStatus(){
       caught:['Engine on','Connecting to the engine computer…'],
       done:['Engine on','Start recorded. Connecting to the engine computer…'],
       charging:['Engine on','It was running already, so no start to record. Connecting to the engine computer…'],
-      off:['Engine off','Trip paused. Start again within 15 min and it carries on.']}[S.k];}
+      off:['Engine off','Trip paused: it carries on when you start again. STOP ends it.']}[S.k];}
   else if(wantConnected){st='look';sl='Searching';title='Searching…';text=afterDrive(Date.now())?'Keep the key out until it connects: the steps come right after.':'Keep the key out: the battery gets read at rest first.';S={k:'search'};}
   else{title='Car parked';text='Press START with the key out, so the battery gets read at rest.';}
   put$('hTitle','text',title);put$('hSub','text',text);put$('hState','text',sl);
@@ -2603,13 +2597,17 @@ $('btnSendLog').onclick=async()=>{const b=$('btnSendLog');if(!gh.token){b.textCo
   try{await ghPut(`logs/${tripId()}.txt`,logLines.join('\n')+(VW.log.length?'\n\n--- VW lab ---\n'+VW.log.join('\n'):''),'App log');b.textContent='Sent ✓';}catch(e){b.textContent='Failed: '+e.message;}
   setTimeout(()=>b.textContent='Send log to Claude',4000);};
 $('btnVwTest').onclick=()=>vRun('test');$('btnVwScan').onclick=()=>vRun('scan');
-// Drive mode: the big cockpit, full screen. Leaving full screen (back gesture or ✕) brings you home.
-let driving=false;
+// Drive mode: the big cockpit, full screen. Leaving full screen (the back gesture) brings you home. v6.5: no ✕ any more;
+// where full screen didn't happen, a step in the history stands in for it, so back still leaves the dashboard, not the app.
+let driving=false,driveStep=false;
 async function enterDrive(){driving=true;tv=null;document.body.classList.add('drive-full');
   document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='view-drive');keepAwake();
   try{await document.documentElement.requestFullscreen();}catch(e){}
+  if(!document.fullscreenElement&&!driveStep){history.pushState({drive:1},'');driveStep=true;}
 }
+window.addEventListener('popstate',()=>{if(driveStep){driveStep=false;exitDrive();}});
 async function exitDrive(){if(!driving)return;driving=false;document.body.classList.remove('drive-full');
+  if(driveStep){driveStep=false;history.back();}   // left some other way: take the stand-in step back out of the history
   const cur=document.querySelector('nav button[aria-current="true"]')?.dataset.view||'home';
   document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='view-'+cur);
   try{screen.orientation.unlock();}catch(e){}
@@ -2619,7 +2617,6 @@ $('pickPortrait').onclick=()=>pickDrive('portrait');$('pickLandscape').onclick=(
 // Auto-rotate can stay off: we go full screen and lock the screen the way you chose.
 async function pickDrive(o){$('orientPick').hidden=true;store('golf-orient',o);await enterDrive();
   try{await screen.orientation.lock(o);}catch(e){log('Could not turn the screen: '+e.message);}}
-$('btnExitDrive').onclick=exitDrive;
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)exitDrive();});
 document.addEventListener('visibilitychange',()=>{if((connected||rec)&&document.visibilityState==='visible')keepAwake();
   // Hidden (screen off, or another app in front), Chrome slows a page's timers down to about once a second, and VW mode
@@ -2652,7 +2649,7 @@ async function fixTrips59(){
     t.stops=0;t.engineS=t.durationS;if(t.state){t.state.stops=0;t.state.engineS=t.durationS;}await put('trips',t);log('Corrected a trip recorded by v5.8: no stops, engine on throughout');}
   store('golf-fix59','1');}
 // v6.3: opening the app doesn't reach for the car (it's read away from it too): START does. The one exception is a trip the
-// phone closed the app in the middle of (paused less than 15 min ago): that session picks up by itself.
+// phone closed the app in the middle of (paused less than an hour ago): that session picks up by itself.
 openDb().then(async()=>{await fixTrips59();await reviveTrips();renderTrips();renderHome();await swReady;
   if(!swReloading){if(paused&&!demo){lastRunAt=Math.max(lastRunAt,pausedAt);sessionAt=pausedAt-1;log('Picking up the session of the paused trip');autoConnect();}syncPending();}});
 // When a new version takes over: reload once, but only if Bluetooth isn't open or opening. Otherwise it waits for next time.
