@@ -16,7 +16,11 @@
 :root{
   color-scheme:dark;
   --bg:#0b0e11; --panel:#12171c; --panel2:#171d23; --line:#242d35; --fg:#e8edf0; --muted:#83919c; --dim:#4a5661;
-  --accent:#ff7a3d; --accent-fg:#1a0d06; --ok:#3fc27a; --cool:#4aa8ff; --warmup:#36c5c0; --warn:#ff5c38; --bad:#ff4d6d;
+  /* v6.3: the whole app in the Golf cluster's two colours, as the dash already was: VW indigo and crimson, no orange, green or
+     yellow. Indigo marks what's on, cold or fine; crimson what's warm, wrong or wants a look. Words stay white or grey (indigo
+     is too dark to read as text), crimson only for short warnings. */
+  --indigo:#1234FF; --crimson:#E60012;
+  --accent:var(--indigo); --accent-fg:#fff; --ok:var(--indigo); --cool:var(--indigo); --warmup:var(--indigo); --warn:var(--crimson); --bad:var(--crimson);
   --display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -44,7 +48,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-block:14px 10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:760px;width:100%;margin:0 auto}
 .brand{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap}
 .brand .mark{font-family:var(--display);font-weight:700;font-size:23px;letter-spacing:.06em;text-transform:uppercase;line-height:1}
-.brand .mark b{color:var(--accent);font-weight:700}
+.brand .mark b{color:var(--crimson);font-weight:700}
 .brand small{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.02em}
 /* The chips stay on one line (scrolling sideways if they must), so the page doesn't jump down when the VW and rate chips appear */
 .chips{display:flex;gap:6px;flex-wrap:nowrap;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none}
@@ -52,7 +56,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .chip{font-family:var(--mono);font-size:11px;line-height:1;padding:6px 9px;border-radius:999px;background:var(--panel2);color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;border:0}
 .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--dim);flex:none}
 .chip.ok{color:var(--fg)}.chip.ok::before{background:var(--ok);box-shadow:0 0 6px var(--ok)}
-.chip.warn{color:var(--warn)}.chip.warn::before{background:var(--warn)}
+.chip.warn{color:var(--fg)}.chip.warn::before{background:var(--warn)}
 .chip.bad{color:var(--bad)}.chip.bad::before{background:var(--bad)}
 .chip.rec{color:#fff;background:var(--bad)}.chip.rec::before{background:#fff;animation:blink 1.4s ease-in-out infinite}
 .chip.plain::before{display:none}
@@ -102,9 +106,9 @@ label.check input{width:20px;height:20px;accent-color:var(--accent)}
 .hero-top>div:first-child{min-width:0;flex:1}
 .hero-state{display:flex;align-items:center;gap:8px;font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .hero-state i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
-.hero[data-state=run] .hero-state i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.hero[data-state=run] .hero-state i{background:var(--crimson);box-shadow:0 0 8px var(--crimson)}
 .hero[data-state=conn] .hero-state i{background:var(--cool)}
-.hero[data-state=look] .hero-state i{background:var(--warn);animation:blink 1.4s infinite}
+.hero[data-state=look] .hero-state i{background:var(--indigo);animation:blink 1.4s infinite}
 .hero-title{font-family:var(--display);font-weight:700;font-size:clamp(28px,8.5vw,34px);line-height:1;letter-spacing:.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hSub{line-height:1.4;min-height:4.2em;margin-top:6px;font-size:13.5px}   /* room for three lines, so a longer line never pushes the page down */
 .livebar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--hair);border-radius:14px;overflow:hidden;border:1px solid var(--hair);transition:opacity .3s}
@@ -117,7 +121,28 @@ label.check input{width:20px;height:20px;accent-color:var(--accent)}
 .btn.drive{flex:1 1 200px;min-height:56px;font-size:17px;background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .btn.drive svg{width:22px;height:22px}
 .hero-actions .btn:not(.drive){flex:1 1 140px}
-#btnRec:disabled{display:none}
+/* v6.3 START/STOP, like a car's push button: a dark face in a bezel with a ring that lights up. Off: dark. Looking for the
+   adapter: indigo, pulsing. Holding it: indigo. Engine on: crimson. Held to stop with the engine on, the ring fills in white. */
+.hero-actions{align-items:center;flex-wrap:nowrap;gap:14px}
+.hero-btns{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.hero-btns .btn{flex:none;width:100%}
+.ss{--ring:#2b333b;--glow:transparent;position:relative;flex:none;width:96px;height:96px;border-radius:50%;padding:0;border:0;cursor:pointer;
+  background:radial-gradient(circle at 50% 30%,#46505a,#1b2128 55%,#0b0f12);box-shadow:0 3px 12px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.14);
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
+.ss::before{content:"";position:absolute;inset:6px;border-radius:50%;border:3px solid var(--ring);box-shadow:0 0 14px var(--glow),inset 0 0 10px var(--glow);transition:border-color .25s,box-shadow .25s}
+.ss-face{position:absolute;inset:13px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  background:radial-gradient(circle at 50% 28%,#252d35,#0f1418 72%);box-shadow:inset 0 2px 7px rgba(0,0,0,.75)}
+.ss b{font:600 11px/1 var(--gauge);letter-spacing:.16em;padding-left:.16em;color:#56616b}
+.ss[data-s=off] .w1,.ss:not([data-s=off]) .w2{font-size:16px;color:var(--fg);text-shadow:0 0 10px rgba(255,255,255,.3)}
+.ss[data-s=look]{--ring:var(--indigo);--glow:color-mix(in srgb,var(--indigo) 55%,transparent)}.ss[data-s=look]::before{animation:ssPulse 1.4s ease-in-out infinite}
+.ss[data-s=on]{--ring:var(--indigo);--glow:color-mix(in srgb,var(--indigo) 75%,transparent)}
+.ss[data-s=run]{--ring:var(--crimson);--glow:color-mix(in srgb,var(--crimson) 60%,transparent)}
+.ss:active .ss-face{box-shadow:inset 0 3px 9px rgba(0,0,0,.9)}
+@keyframes ssPulse{50%{opacity:.35}}
+.ss-prog{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+.ss-prog circle{fill:none;stroke:var(--fg);stroke-width:4;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
+.ss.holding .ss-prog circle{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
+.ss-hint{display:block;margin-top:-6px;font:500 12.5px var(--body);color:var(--soft)}
 #tripInfo:empty{display:none}
 
 /* ---- stats ---- */
@@ -196,7 +221,7 @@ details.panel>.body{padding:0 16px 16px}
 .tabbar button{position:relative;background:none;border:0;color:var(--muted);font:600 11.5px var(--body);letter-spacing:.04em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:var(--tabh);cursor:pointer}
 .tabbar button svg{width:24px;height:24px}
 .tabbar button[aria-current="true"]{color:var(--fg)}
-.tabbar button[aria-current="true"] svg{color:var(--accent)}
+.tabbar button[aria-current="true"] svg{color:var(--fg)}
 .tabbar button[aria-current="true"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:var(--accent)}
 body.drive-full .tabbar{display:none!important}
 
@@ -308,7 +333,7 @@ body.drive-full .cluster{height:calc(100dvh - 16px - env(safe-area-inset-top,0px
   #mini .mt{font-family:var(--mono);font-size:13px;color:var(--muted)}
   #mini .mv b{font-family:var(--display);font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
   #mini .mv small{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:3px}
-  #mini .mv.hot b{color:var(--bad)}#mini .mv.cold b{color:var(--cool)}
+  #mini .mv.hot b{color:var(--bad)}#mini .mv.cold b{color:var(--fg)}
 }
 
 .exitdrive{position:fixed;top:calc(6px + env(safe-area-inset-top,0px));right:calc(6px + env(safe-area-inset-right,0px));z-index:5;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);color:var(--muted);font-size:15px;opacity:.55;cursor:pointer}
@@ -326,7 +351,7 @@ body.drive-full .cluster{height:calc(100dvh - 16px - env(safe-area-inset-top,0px
    wider while it warms, a full roar once it's warm (one swing, 0.7 s, no looping); the eye socket lit from behind. */
 .dino{display:block;width:68px;height:68px;flex:none;--dz:#3a4650;--jaw:-6deg}
 .dino svg{width:100%;height:100%;display:block;overflow:visible}
-.dino.s-cold{--dz:var(--cool)}.dino.s-warm{--dz:var(--warmup);--jaw:0deg}.dino.s-ok{--dz:var(--ok);--jaw:20deg}.dino.s-hot{--dz:var(--bad);--jaw:22deg}
+.dino.s-cold{--dz:var(--cool)}.dino.s-warm{--dz:var(--warmup);--jaw:0deg}.dino.s-ok{--dz:var(--crimson);--jaw:20deg}.dino.s-hot{--dz:var(--bad);--jaw:22deg}
 /* on the dash only, red and blue like the car's gauges (Home keeps its colours) */
 .cluster .dino.s-cold{--dz:var(--rb-cold)}.cluster .dino.s-warm{--dz:var(--rb-warming)}.cluster .dino.s-ok{--dz:var(--rb-warm)}.cluster .dino.s-hot{--dz:var(--rb-hot)}
 .dino .bone{fill:var(--dz);transition:fill .6s}
@@ -339,14 +364,14 @@ body.drive-full .cluster{height:calc(100dvh - 16px - env(safe-area-inset-top,0px
 /* Badges */
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px}
 .badge{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--hair);border-radius:14px;padding:10px 12px;min-width:0}
-.badge .ic{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--bc) 16%,transparent);color:var(--bc)}
+.badge .ic{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--bc) 62%,#0b0e11);color:#fff}
 .badge .ic svg{width:20px;height:20px}
 .badge .tx{min-width:0;flex:1}
 .badge b{display:block;font-size:13.5px;line-height:1.2}
 .badge .tx span{display:block;font-size:11.5px;color:var(--muted);line-height:1.3;margin-top:2px}
 .badge .n{font-family:var(--mono);font-size:11px;color:var(--soft);align-self:flex-start;white-space:nowrap}
 .btally{margin:10px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
-.stats .vbtn{font:600 13px/1.2 var(--body);color:var(--accent);background:none;border:0;padding:2px 0 0;text-align:left;cursor:pointer}
+.stats .vbtn{font:600 13px/1.2 var(--body);color:var(--fg);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px;background:none;border:0;padding:2px 0 0;text-align:left;cursor:pointer}
 .pricef{display:flex;gap:8px;align-items:flex-end;margin-top:12px;flex-wrap:wrap}
 .pricef .field{max-width:12em}
 /* One trip, up close */
@@ -384,7 +409,7 @@ details.sub>.inner{padding:0 0 14px}
 .hero{position:relative}
 .hero>.pz{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;box-shadow:0 0 0 3px var(--ok),inset 0 0 0 999px color-mix(in srgb,var(--ok) 22%,transparent)}
 .hero>.pz.go{animation:pz 1.2s ease-in-out 1}
-.hero[data-step=go] .hero-title{color:var(--ok)}
+.hero[data-step=go] .hero-title{color:var(--fg);text-shadow:0 0 18px var(--indigo),0 0 4px var(--indigo)}
 .steps{list-style:none;margin:-2px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .steps li{display:flex;flex-direction:column;gap:6px;min-width:0}
 .steps .bar{position:relative;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
@@ -395,7 +420,7 @@ details.sub>.inner{padding:0 0 14px}
 .steps li.now .bar i{width:100%}
 .steps li.wait .bar i{width:34%;animation:stepSlide 1.3s ease-in-out infinite}
 .steps li.go .bar i{width:100%;background:var(--ok);animation:stepGo 1.4s ease-in-out infinite}
-.steps li.go .nm,.steps li.go .vv{color:var(--ok)}
+.steps li.go .nm,.steps li.go .vv{color:var(--fg)}
 .steps li.done .bar i{width:100%;background:var(--ok)}
 .steps li.done .nm{color:var(--muted)}.steps li.done .vv{color:var(--fg)}
 @keyframes stepSlide{0%{left:-34%}100%{left:100%}}
@@ -418,7 +443,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.2</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.3</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -437,7 +462,7 @@ details.sub>.inner{padding:0 0 14px}
           <div>
             <div class="hero-state"><i></i><span id="hState">Offline</span></div>
             <div class="hero-title" id="hTitle">Car parked</div>
-            <div class="muted" id="hSub">Connect the adapter with the key out, so the battery gets read at rest.</div>
+            <div class="muted" id="hSub">Press START with the key out, so the battery gets read at rest.</div>
           </div>
           <div class="hero-side"><span class="chip" id="tripState">No trip</span><div class="dino" id="dinoHome" aria-hidden="true"></div></div>
         </div>
@@ -454,10 +479,15 @@ details.sub>.inner{padding:0 0 14px}
           <div><span class="k">Battery</span><span class="v" id="hVolt">–</span><span class="u">V</span></div>
         </div>
         <div class="hero-actions">
+          <button class="ss" id="btnStart" data-s="off" aria-label="Start: connect to the car">
+            <svg class="ss-prog" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42.2" pathLength="100"/></svg>
+            <span class="ss-face" aria-hidden="true"><b class="w1">START</b><b class="w2">STOP</b></span>
+          </button>
+          <div class="hero-btns">
           <button class="btn drive" id="btnDrive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.5 10.5c3-1 5.8-1.5 8.5-1.5s5.5.5 8.5 1.5M10 13.8l-3 6.4M14 13.8l3 6.4"/></svg>Drive mode</button>
-          <button class="btn" id="btnConnect">Connect adapter</button>
-          <button class="btn ghost" id="btnRec" disabled>End trip now</button>
+          </div>
         </div>
+        <span class="ss-hint" id="ssHint" hidden>Hold STOP to end the trip while the engine runs</span>
         <span class="muted small" id="tripInfo"></span>
       </div>
 
@@ -564,7 +594,7 @@ details.sub>.inner{padding:0 0 14px}
             <select id="srcSel"><option value="vw">VW direct, from the engine computer</option><option value="obd">Standard OBD</option></select></label>
           <label class="field" for="transportSel">Adapter link
             <select id="transportSel"><option value="serial">Bluetooth classic (Android-Vlink)</option><option value="ble">Bluetooth LE (IOS-Vlink)</option></select></label>
-          <p class="small muted" style="margin:0">VW direct falls back to standard OBD by itself if the engine computer won’t talk. <span id="transportHint">Classic is the adapter’s Android mode and usually the most reliable. Pair “Android-Vlink” once in your phone’s Bluetooth settings with PIN 1234, then tap Connect.</span></p>
+          <p class="small muted" style="margin:0">VW direct falls back to standard OBD by itself if the engine computer won’t talk. <span id="transportHint">Classic is the adapter’s Android mode and usually the most reliable. Pair “Android-Vlink” once in your phone’s Bluetooth settings with PIN 1234, then press START.</span></p>
         </div>
       </div>
       <div class="panel">
@@ -750,9 +780,8 @@ function dropLink(){
 }
 function btProblem(html){const n=$('btNotice');n.hidden=!html;n.innerHTML=html||'';}
 async function connect(){
-  if(connected){wantConnected=false;userOff=true;dropLink();return;}
-  if(linking){log('Connect tapped while already connecting');return;}
-  parkedSince=null;userOff=false;
+  if(linking){log('Start pressed while already connecting');return;}
+  parkedSince=null;
   clearTimeout(reconTimer);
   if(transport==='serial'){
     try{
@@ -761,7 +790,7 @@ async function connect(){
       wantConnected=true;await openLink();
     }catch(e){
       log('Connect failed: '+e.name+' '+e.message);
-      if(e.name==='NotFoundError'){chip('chipBt','Adapter off');btProblem('<b>No paired adapter chosen.</b> If the list was empty: phone Settings → Bluetooth → Pair new device → <b>Android-Vlink</b>, PIN <b>1234</b>. Then tap Connect again.');return;}
+      if(e.name==='NotFoundError'){chip('chipBt','Adapter off');btProblem('<b>No paired adapter chosen.</b> If the list was empty: phone Settings → Bluetooth → Pair new device → <b>Android-Vlink</b>, PIN <b>1234</b>. Then press START again.');return;}
       btProblem('<b>Couldn’t connect.</b> '+esc(e.message));chip('chipBt','Error','bad');
     }
     return;
@@ -798,14 +827,14 @@ async function openSerial(){
   chip('chipBt','Connecting…','warn');log('Opening classic Bluetooth serial…');
   try{await port.open({baudRate:38400});}
   catch(e){if(!/already open/i.test(e.message)){log('Serial open failed: '+e.message);chip('chipBt','No link','bad');
-    if(!autoMode)btProblem('<b>Couldn’t open the adapter.</b> Check the adapter is plugged in and no other app is connected to it, then tap Connect again.');return;}}
+    if(!autoMode)btProblem('<b>Couldn’t open the adapter.</b> Check the adapter is plugged in and no other app is connected to it, then press START again.');return;}}
   sClosing=false;sWriter=port.writable.getWriter();sReader=port.readable.getReader();
   connected=true;stale=0;readSerial();
   let r=await cmd('ATI',3000);
   if(!(r&&r.trim())){log('  no answer, waking the adapter…');await cmd('',800);r=await cmd('ATI',3000);}
   log('  ATI → '+clean(r));
-  if(!(r&&r.trim())){chip('chipBt','No answer','bad');await closeSerial();if(!autoMode)btProblem('<b>The adapter is linked but silent.</b> Unplug it for 10 seconds, plug it back in, then tap Connect.');return;}
-  btProblem('');chip('chipBt','Android-Vlink','ok');$('btnConnect').textContent='Disconnect';
+  if(!(r&&r.trim())){chip('chipBt','No answer','bad');await closeSerial();if(!autoMode)btProblem('<b>The adapter is linked but silent.</b> Unplug it for 10 seconds, plug it back in, then press START.');return;}
+  btProblem('');chip('chipBt','Android-Vlink','ok');
   await initElm();
 }
 async function readSerial(){
@@ -834,7 +863,7 @@ async function openLinkInner(){
   }
   if(!server){const e=lastErr||new Error('no link');
     chip('chipBt','No link','bad');
-    if(!autoMode)btProblem('<b>The adapter didn’t answer.</b> Another app is probably still holding it. Force-stop Car Scanner (Settings → Apps → Car Scanner → Force stop), turn phone Bluetooth off and on, then tap Connect again.');
+    if(!autoMode)btProblem('<b>The adapter didn’t answer.</b> Another app is probably still holding it. Force-stop Car Scanner (Settings → Apps → Car Scanner → Force stop), turn phone Bluetooth off and on, then press START again.');
     log('gatt.connect failed: '+e.message);if(!autoMode)wantConnected=false;gaveUp=true;return;}
   log('Linked. Looking for the serial channel…');
   rxChar=txChar=null;
@@ -861,13 +890,13 @@ async function openLinkInner(){
     rx.removeEventListener('characteristicvaluechanged',onRx);rxAttached=null;try{await rx.stopNotifications();}catch(e){}
     rxChar=txChar=null;connected=false;
   }
-  if(!rxChar){chip('chipBt','No answer','bad');try{device.gatt.disconnect();}catch(_){}if(autoMode)return;btProblem('<b>Linked to the adapter, but it didn’t answer.</b> Close every other tab or window with this app, turn phone Bluetooth off and on, then tap Connect. If that fails, unplug the adapter for 10 seconds.');try{device.gatt.disconnect();}catch(_){}wantConnected=false;return;}
-  connected=true;btProblem('');chip('chipBt',device.name||'Adapter','ok');$('btnConnect').textContent='Disconnect';
+  if(!rxChar){chip('chipBt','No answer','bad');try{device.gatt.disconnect();}catch(_){}if(autoMode)return;btProblem('<b>Linked to the adapter, but it didn’t answer.</b> Close every other tab or window with this app, turn phone Bluetooth off and on, then press START. If that fails, unplug the adapter for 10 seconds.');try{device.gatt.disconnect();}catch(_){}wantConnected=false;return;}
+  connected=true;btProblem('');chip('chipBt',device.name||'Adapter','ok');
   await initElm();
 }
 function onDisconnect(){
   VWL.wasLive=VWL.live||VWL.reopening;   // the link went with the VW channel open: the engine computer will want the K-line reset
-  connected=false;VWL.live=false;VWL.fellBack=false;vwWait=false;obdLive=false;VW.open=false;$('chipHz').hidden=true;chip('chipBt',parkedSince?'Car parked':'Adapter lost',parkedSince?'':'warn');$('btnConnect').textContent='Connect adapter';$('btnDtc').disabled=true;
+  connected=false;VWL.live=false;VWL.fellBack=false;vwWait=false;obdLive=false;VW.open=false;$('chipHz').hidden=true;chip('chipBt',parkedSince?'Car parked':!wantConnected?'Adapter off':'Adapter lost',wantConnected?'warn':'');$('btnDtc').disabled=true;
   log('Adapter disconnected');
   for(const k in live)delete live[k];
   if(wantConnected)scheduleReconnect();
@@ -875,10 +904,12 @@ function onDisconnect(){
 // Keep trying quietly while the page is open: the adapter sleeps when the car is off, and you may walk away and come back.
 let reconTimer=null,reconSince=null;
 let parkedSince=null;   // the engine was off for 15 min: we let the adapter go to sleep and stopped looking for it (v6.1)
-let userOff=false;      // Disconnect tapped: the app doesn't connect by itself again until Connect is (or the app is reopened)
 function scheduleReconnect(delay=8000){
   reconSince=reconSince??Date.now();
-  if(Date.now()-reconSince>30*60000){log('Stopped trying to reconnect after 30 min');reconSince=null;wantConnected=false;chip('chipBt','Adapter off');stopGps();try{wake?.release();}catch(e){}tripAuto();return;}
+  // lost during a stop (walked away) and the engine off for 15 min since it last ran in this session: the session ends
+  if(lastRunAt>sessionAt&&Date.now()-lastRunAt>PAUSE_MAX){log('Engine off for 15 min and no adapter in reach: the session ends');reconSince=null;
+    wantConnected=false;parkedSince=Date.now();chip('chipBt','Car parked');stopGps();try{wake?.release();}catch(e){}tripAuto();renderStatus();return;}
+  if(Date.now()-reconSince>30*60000){log('Stopped trying to reconnect after 30 min');reconSince=null;wantConnected=false;chip('chipBt','Adapter off');stopGps();try{wake?.release();}catch(e){}tripAuto();renderStatus();return;}
   clearTimeout(reconTimer);
   reconTimer=setTimeout(async()=>{if(connected||!wantConnected)return;autoMode=true;try{await openLink();}catch(e){log('Reconnect: '+e.message);}autoMode=false;if(!connected)scheduleReconnect();else reconSince=null;},delay);
 }
@@ -888,10 +919,43 @@ function scheduleReconnect(delay=8000){
 // about what a second or two of glow plugs takes from the battery. After them it goes to sleep and the app stops looking.
 // Opening the app (or bringing it back to the front) connects again.
 function parkCar(){
-  log('Engine off for 15 min: letting the adapter go so it can sleep. It connects again when you open the app.');
+  log('Engine off for 15 min: letting the adapter go so it can sleep. START connects again.');
   parkedSince=Date.now();offSince=null;waitStart=false;vbuf=[];wantConnected=false;clearTimeout(reconTimer);reconSince=null;
   stopGps();try{wake?.release();}catch(e){}
-  dropLink();
+  dropLink();renderStatus();
+}
+// v6.3 START/STOP: opening the app no longer reaches for the car; START starts a session. The app finds the adapter (the one
+// paired before, or one picked from a list the first time), reads the battery at rest and stays with it through stops, until
+// STOP, or until the engine has been off for 15 minutes. STOP ends the trip there and then (it replaced "End trip now") and
+// lets go of the adapter. While the engine runs it has to be held for a second, as in a car, so that a brush of the thumb
+// can't cut a trip short.
+let sessionAt=0;
+// the engine counts as running while a trip records, or revs came in the last 2.5 s (a reading kept after the engine stops doesn't)
+const HOLD_MS=1000,engineOn=()=>!!rec||((live.rpm??0)>300&&performance.now()-(fresh.rpm||0)<2500);
+async function knownAdapter(){
+  try{if(transport==='serial')return !!navigator.serial&&(await navigator.serial.getPorts()).length>0;
+    const id=recall('golf-dev');return !!(id&&navigator.bluetooth?.getDevices&&(await navigator.bluetooth.getDevices()).some(d=>d.id===id));}
+  catch(e){return false;}
+}
+async function startSession(){
+  if(demo||wantConnected||connected||linking)return;
+  sessionAt=Date.now();parkedSince=null;btProblem('');log('START pressed');
+  if(await knownAdapter())await autoConnect();else await connect();
+  renderStatus();
+}
+async function stopSession(why){
+  log(why||'STOP pressed: letting go of the adapter');
+  // the link goes first, so no new trip can start from the running engine while this one is being closed
+  wantConnected=false;clearTimeout(reconTimer);reconSince=null;offSince=null;waitStart=false;
+  pollGen++;   // a reading still on its way from the adapter is dropped, not applied
+  if(connected||linking)dropLink();
+  // and the last readings go with it: revs kept from a running engine would start a new trip the moment this one closes
+  for(const k in live)delete live[k];for(const k in fresh)delete fresh[k];
+  engOn=false;engFlip=null;   // the engine-running state starts over too
+  stopGps();try{wake?.release();}catch(e){}
+  if(rec||paused){log('STOP: the trip ends here');await endTripNow();}
+  gps={};updateCockpit(performance.now());   // Home shows dashes, not the last revs and speed
+  renderStatus();
 }
 let autoMode=false;
 // On open: if Chrome remembers the adapter, connect without asking.
@@ -1014,7 +1078,7 @@ async function readMonitors(){
   const names=diesel?['NMHC catalyst','NOx aftertreatment',null,'Boost pressure',null,'Exhaust gas sensor','Particulate filter (DPF)','EGR / VVT']:['Catalyst','Heated catalyst','Evaporative system','Secondary air','A/C refrigerant','Oxygen sensor','O2 sensor heater','EGR'];
   const list=[['Misfire',B&1,B&16],['Fuel system',B&2,B&32],['Components',B&4,B&64]];
   names.forEach((n,i)=>{if(n)list.push([n,C&(1<<i),D&(1<<i)]);});
-  $('monitors').innerHTML=`<p>Engine warning light: <b style="color:${mil?'var(--bad)':'var(--ok)'}">${mil?'ON':'off'}</b> · stored codes: <b>${count}</b> · ${diesel?'diesel':'petrol'} monitors</p>`+
+  $('monitors').innerHTML=`<p>Engine warning light: <b style="color:${mil?'var(--bad)':'var(--fg)'}">${mil?'ON':'off'}</b> · stored codes: <b>${count}</b> · ${diesel?'diesel':'petrol'} monitors</p>`+
     '<div class="pids">'+list.filter(x=>x[1]).map(([n,,inc])=>`<span class="chip ${inc?'warn':'ok'}">${n}: ${inc?'not ready':'ready'}</span>`).join('')+'</div>';
 }
 const fresh={};   // when each field last got a real answer
@@ -1215,7 +1279,7 @@ async function readDtcObd(){
   const r3=await cmd('03',5000);log('03 → '+clean(r3));const r7=await cmd('07',5000);log('07 → '+clean(r7));
   if(r3==null){$('dtcOut').textContent='No answer from the ECU. Turn the key halfway (ignition on) and try again.';return;}
   const stored=parseDtc(r3,'43'),pend=parseDtc(r7,'47');
-  $('dtcOut').innerHTML=(stored.length?'Stored: '+stored.map(c=>`<span class="dtc">${c}</span>`).join(', '):'<span style="color:var(--ok)">No stored engine codes.</span>')+
+  $('dtcOut').innerHTML=(stored.length?'Stored: '+stored.map(c=>`<span class="dtc">${c}</span>`).join(', '):'<span style="color:var(--fg)">No stored engine codes.</span>')+
     '<br>'+(pend.length?'Pending: '+pend.map(c=>`<span class="dtc">${c}</span>`).join(', '):'<span class="muted">No pending codes.</span>')+
     ((stored.length||pend.length)?'<br><span class="muted">Send these to Claude before doing anything.</span>':'');
   await readMonitors();
@@ -1290,7 +1354,8 @@ function tripAuto(){
   if(want===engOn)engFlip=null;
   else{engFlip=engFlip??Date.now();if(revs||saidOff||!connected||Date.now()-engFlip>=2000){engOn=want;engFlip=null;}}
   const engineOn=engOn;
-  if(engineOn&&!rec){
+  // A trip starts or resumes only inside a session: after STOP, nothing the adapter still says can open one.
+  if(engineOn&&!rec&&wantConnected){
     if(paused&&Date.now()-pausedAt<PAUSE_MAX){rec=paused;paused=null;
       // v5.9: a stop only if the engine really stopped: a start was seen, the engine computer said "off", or the pause was long.
       // A pause that was only the app losing the adapter (a reconnect) is engine time.
@@ -1312,9 +1377,9 @@ function renderTripState(force){
   const nowMs=Date.now();if(!force&&nowMs-tripStateT<1000)return;tripStateT=nowMs;
   const c=$('tripState'),i=$('tripInfo');
   $('miniDot').className='mdot'+(rec?' rec':connected?' ok':'');$('miniTrip').textContent=rec?'REC '+fmt((Date.now()-rec.start)/1000)+' · '+rec.km.toFixed(1)+' km':paused?'Paused':connected?'Connected':'Not connected';
-  if(rec){c.className='chip rec';c.textContent='Trip '+fmt((Date.now()-rec.start)/1000);i.textContent=rec.km.toFixed(1)+' km'+(rec.demo?' · demo':'');$('btnRec').disabled=false;$('chipRec').hidden=false;$('chipRec').textContent=c.textContent;}
-  else if(paused){const left=Math.max(0,PAUSE_MAX-(Date.now()-pausedAt));c.className='chip warn';c.textContent='Paused';i.textContent='continues if you start within '+Math.ceil(left/60000)+' min';$('btnRec').disabled=false;$('chipRec').hidden=true;}
-  else{c.className='chip';c.textContent='No trip';i.textContent=connected?'starts with the engine':'';$('btnRec').disabled=true;$('chipRec').hidden=true;}
+  if(rec){c.className='chip rec';c.textContent='Trip '+fmt((Date.now()-rec.start)/1000);i.textContent=rec.km.toFixed(1)+' km'+(rec.demo?' · demo':'');$('chipRec').hidden=false;$('chipRec').textContent=c.textContent;}
+  else if(paused){const left=Math.max(0,PAUSE_MAX-(Date.now()-pausedAt));c.className='chip warn';c.textContent='Paused';i.textContent='continues if you start within '+Math.ceil(left/60000)+' min';$('chipRec').hidden=true;}
+  else{c.className='chip';c.textContent='No trip';i.textContent=connected?'starts with the engine':'';$('chipRec').hidden=true;}
 }
 function sampleTrip(now){
   if(!rec)return;if(now-rec.last<500)return;const dt=Math.min(3,(now-rec.last)/1000);rec.last=now;
@@ -1428,7 +1493,7 @@ function fmt(s){s=Math.round(s||0);const m=Math.floor(s/60);return m>=60?`${Math
 function sparkSvg(sp){
   if(!sp||sp.length<2)return '';const w=600,h=56,n=sp.length;const maxS=Math.max(60,...sp.map(x=>x[0]));const maxR=Math.max(3000,...sp.map(x=>x[1]));
   const path=(i,max)=>sp.map((x,j)=>`${(j/(n-1)*w).toFixed(1)},${(h-3-x[i]/max*(h-8)).toFixed(1)}`).join(' ');
-  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-label="Speed and RPM over the trip"><polyline points="${path(1,maxR)}" fill="none" stroke="#4a5661" stroke-width="1.5" vector-effect="non-scaling-stroke"/><polyline points="${path(0,maxS)}" fill="none" stroke="#ff7a3d" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-label="Speed and RPM over the trip"><polyline points="${path(1,maxR)}" fill="none" stroke="#4a5661" stroke-width="1.5" vector-effect="non-scaling-stroke"/><polyline points="${path(0,maxS)}" fill="none" stroke="#1234FF" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
 }
 const hm=ms=>new Date(ms).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 function dayName(ms){const d=new Date(ms),t=new Date();const d0=new Date(d.getFullYear(),d.getMonth(),d.getDate()),t0=new Date(t.getFullYear(),t.getMonth(),t.getDate());
@@ -1449,7 +1514,7 @@ function tripCard(t,opts={}){
     <div class="t-head"><div><span class="k">Distance</span><span class="v">${(+t.km).toFixed(1)}<small>km</small></span></div><div><span class="k">Engine on</span><span class="v">${fmt(t.engineS??t.durationS)}</span></div>${cons}</div>
     ${sparkSvg(t.spark)}
     <div class="t-meta">${meta}</div>
-    ${t.demo||opts.noActs?'':`<div class="t-foot"><span class="legend">${t.spark&&t.spark.length>1?'<span><i style="background:#ff7a3d"></i>speed</span><span><i style="background:#4a5661"></i>rpm</span>':''}</span><span class="row"><button class="btn sm" data-open="${t.id}">Details</button><button class="btn sm ghost" data-csv="${t.id}">CSV</button><button class="btn sm ghost" data-share="${t.id}">Share</button></span></div>`}
+    ${t.demo||opts.noActs?'':`<div class="t-foot"><span class="legend">${t.spark&&t.spark.length>1?'<span><i style="background:#1234FF"></i>speed</span><span><i style="background:#4a5661"></i>rpm</span>':''}</span><span class="row"><button class="btn sm" data-open="${t.id}">Details</button><button class="btn sm ghost" data-csv="${t.id}">CSV</button><button class="btn sm ghost" data-share="${t.id}">Share</button></span></div>`}
   </article>`;
 }
 function wireTripButtons(el){
@@ -1603,8 +1668,8 @@ function updateCockpit(now){
   // Coolant: a half dial from 40 to 120 °C (80 °C marked bright), the skull at its hub
   put$('cArc','strokeDashoffset',(SEMI*(1-(c!=null?Math.min(1,Math.max(0,(c-40)/80)):0))).toFixed(1));
   put$('cNum','text',c!=null?String(Math.round(c)):'–');put$('cTag','text',ph?'Coolant · '+{cold:'cold',warm:'warming',ok:'ready',hot:'hot'}[ph]:'Coolant');
-  // v5.10: the phone rides on mute, so the warm-up's milestones are seen, not heard. Each step up in the rev limit (40, 60, 75,
-  // 85 °C) pulses the rev dial green for a moment; reaching 80 °C pulses the coolant dial. Once each per trip, so a coolant
+  // v5.10: no sound (the phone may be on mute), so the warm-up's milestones are seen, not heard. Each step up in the rev limit
+  // (40, 60, 75, 85 °C) pulses the rev dial for a moment (white, v6); reaching 80 °C pulses the coolant dial. Once each per trip, so a coolant
   // reading wobbling on a threshold can't keep it flashing.
   if(c!=null){
     const tid=rec?.id||null;if(tid!==pulseTrip){pulseTrip=tid;pulsed.clear();}
@@ -1717,7 +1782,7 @@ function renderStatus(){
   if(demo){title='Demo';text='Invented values, not your car.';}
   else if(connected&&((live.rpm??0)>300||rec)){st='run';sl=VWL.live?'Live · VW direct':obdLive?'Live · standard OBD':'Reconnecting';title='Engine on';
     const fresh=u.ok&&now-u.at<180000;text=(fresh?'Start recorded. ':'')+'Tap Drive mode once the phone is on its stand.';if(fresh)S={k:'done'};}
-  else if(parkedSince){sl='Adapter asleep';title='Car parked';text='The adapter went to sleep. Tap Connect adapter with the key still out.';}
+  else if(parkedSince){sl='Adapter asleep';title='Car parked';text='The engine was off for 15 minutes, so the adapter went to sleep. Press START with the key out.';}
   else if(connected){st='conn';sl='Adapter connected';
     // just after a start, until the engine computer answers (once it has, and the engine stops again, the battery decides)
     const justStarted=u.at&&now-u.at<90000&&!(lastRunAt>u.at);
@@ -1733,8 +1798,10 @@ function renderStatus(){
       charging:['Engine on','It was running already, so no start to record. Connecting to the engine computer…'],
       off:['Engine off','Trip paused. Start again within 15 min and it carries on.']}[S.k];}
   else if(wantConnected){st='look';sl='Searching';title='Searching…';text=afterDrive(Date.now())?'Keep the key out until it connects: the steps come right after.':'Keep the key out: the battery gets read at rest first.';S={k:'search'};}
-  else{title='Car parked';text=recall('golf-transport')==='serial'||transport==='serial'?'Connects by itself when you open the app. Keep the key out until it has.':'Tap Connect adapter with the key still out.';}
+  else{title='Car parked';text='Press START with the key out, so the battery gets read at rest.';}
   put$('hTitle','text',title);put$('hSub','text',text);put$('hState','text',sl);
+  const bs=demo?'off':connected?(engineOn()?'run':'on'):wantConnected?'look':'off',sb=$('btnStart');
+  if(sb.dataset.s!==bs){sb.dataset.s=bs;sb.setAttribute('aria-label',bs==='off'?'Start: connect to the car and read the battery':'Stop: end the trip and let go of the adapter');}
   if(connected&&live.volt!=null)put$('hVolt','text',live.volt.toFixed(1));   // in step with the steps, not a second behind
   $('hLive').classList.toggle('off',!(connected||demo));$('hero').dataset.state=st;$('hero').dataset.step=S?.k==='key'?'go':'';
   // the three steps: [state, value] each
@@ -1907,13 +1974,13 @@ function setDino(el,s){if(!el)return;if(!el.querySelector('svg'))el.innerHTML=di
 
 // Badges, from the trips' own numbers.
 const BADGE={
-  noidle:{t:'No-idle morning',c:'var(--ok)',i:'<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 8V5M5.5 11.5 3.6 9.6M18.5 11.5l1.9-1.9"/>'},
-  gentle:{t:'Easy on a cold engine',c:'var(--cool)',i:'<path d="M10 13.6V5.5a2 2 0 1 1 4 0v8.1a4 4 0 1 1-4 0z"/><path d="M12 9.5v6"/>'},
-  smooth:{t:'Smoothest week yet',c:'var(--warmup)',i:'<path d="M3 13c3-5 6 5 9 0s6 5 9 0"/>'},
-  coast:{t:'Coasted in gear',c:'var(--accent)',i:'<path d="M4 6.5c6.5 0 10.5 4.5 15.5 10.5M13.5 17.5h6v-6"/>'},
-  filter:{t:'Filter’s friend',c:'var(--ok)',i:'<path d="M12 21c3.9 0 6-2.9 6-6.1 0-4.2-4-6.3-5.2-10.4-1 3.2-3.1 4.3-3.1 6.4-1-.9-1.2-2-2-3C6.6 9.9 6 12 6 14.9 6 18.1 8.1 21 12 21z"/>'},
-  frost:{t:'Frost starter',c:'var(--cool)',i:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.6 4.6 12 7l2.4-2.4M9.6 19.4 12 17l2.4 2.4"/>'},
-  eco:{t:'Eco run',c:'var(--ok)',i:'<path d="M5 19c0-8.5 5.5-13.5 14-14-.5 9-6 14-14 14zM5 19l7.5-7.5"/>'}};
+  noidle:{t:'No-idle morning',c:'var(--indigo)',i:'<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 8V5M5.5 11.5 3.6 9.6M18.5 11.5l1.9-1.9"/>'},
+  gentle:{t:'Easy on a cold engine',c:'var(--indigo)',i:'<path d="M10 13.6V5.5a2 2 0 1 1 4 0v8.1a4 4 0 1 1-4 0z"/><path d="M12 9.5v6"/>'},
+  smooth:{t:'Smoothest week yet',c:'var(--crimson)',i:'<path d="M3 13c3-5 6 5 9 0s6 5 9 0"/>'},
+  coast:{t:'Coasted in gear',c:'var(--crimson)',i:'<path d="M4 6.5c6.5 0 10.5 4.5 15.5 10.5M13.5 17.5h6v-6"/>'},
+  filter:{t:'Filter’s friend',c:'var(--crimson)',i:'<path d="M12 21c3.9 0 6-2.9 6-6.1 0-4.2-4-6.3-5.2-10.4-1 3.2-3.1 4.3-3.1 6.4-1-.9-1.2-2-2-3C6.6 9.9 6 12 6 14.9 6 18.1 8.1 21 12 21z"/>'},
+  frost:{t:'Frost starter',c:'var(--indigo)',i:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.6 4.6 12 7l2.4-2.4M9.6 19.4 12 17l2.4 2.4"/>'},
+  eco:{t:'Eco run',c:'var(--indigo)',i:'<path d="M5 19c0-8.5 5.5-13.5 14-14-.5 9-6 14-14 14zM5 19l7.5-7.5"/>'}};
 function weekKey(ms){const d=new Date(ms),m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7));return m.getFullYear()*10000+(m.getMonth()+1)*100+m.getDate();}
 function badgesFor(trips){
   const out=[],seen=new Set(),asc=trips.filter(t=>!t.open&&!t.demo).sort((a,b)=>a.start-b.start);
@@ -1982,7 +2049,7 @@ function startChart(s){
   let g='';const band=(a,b,fill)=>{if(a!=null&&b!=null&&b>a)g+=`<rect x="${X(a).toFixed(1)}" y="${T}" width="${(X(b)-X(a)).toFixed(1)}" height="${H-T-B}" style="fill:${fill}"/>`;};
   if(p.keyOn)band(p.keyOn.t,z,'color-mix(in srgb,var(--cool) 16%,transparent)');
   band(z,p.ce?p.ce.t:z+800,'color-mix(in srgb,var(--bad) 24%,transparent)');
-  const alt=p.ce?buf.find(x=>x.t>=p.ce.t&&x.v>=13.3):null;if(alt)band(alt.t,X1,'color-mix(in srgb,var(--ok) 16%,transparent)');
+  const alt=p.ce?buf.find(x=>x.t>=p.ce.t&&x.v>=13.3):null;if(alt)band(alt.t,X1,'color-mix(in srgb,var(--fg) 10%,transparent)');
   for(let v=Math.ceil(lo/2)*2;v<=hi;v+=2)g+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text x="${L-8}" y="${(Y(v)+6).toFixed(1)}" text-anchor="end">${v}</text>`;
   const span=(X1-X0)/1000,stp=span<=12?2:span<=30?5:10;
   for(let sec=Math.ceil((X0-z)/1000/stp)*stp;sec<=(X1-z)/1000;sec+=stp)g+=`<text x="${X(z+sec*1000).toFixed(1)}" y="${H-6}" text-anchor="middle">${sec>0?'+':''}${sec}</text>`;
@@ -2006,7 +2073,7 @@ function routeMap(el,P,idles){
   const [sx,sy]=xy(pts[0].lat,pts[0].lon),[ex,ey]=xy(pts[pts.length-1].lat,pts[pts.length-1].lon);d+='L'+ex.toFixed(1)+' '+ey.toFixed(1);
   const idl=idles.filter(i=>i.lat!=null).map(i=>{const [x,y]=xy(i.lat,i.lon);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(5+Math.min(9,(i.b-i.a)/40)).toFixed(1)}" style="fill:color-mix(in srgb,var(--soft) 28%,transparent);stroke:var(--soft)" stroke-width="1.5"/>`;}).join('');
   el.innerHTML=img+`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}" fill="none" stroke="#0b0e11" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".7"/><path d="${d}" fill="none" style="stroke:var(--accent)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>${idl}`+
-    `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="6.5" style="fill:var(--ok)" stroke="#0b0e11" stroke-width="2.5"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="6.5" style="fill:var(--fg)" stroke="#0b0e11" stroke-width="2.5"/>`+
+    `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="6.5" style="fill:var(--indigo)" stroke="#e8edf0" stroke-width="2.5"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="6.5" style="fill:var(--fg)" stroke="#0b0e11" stroke-width="2.5"/>`+
     `<circle id="tvDot" cx="-50" cy="-50" r="7" style="fill:var(--fg);stroke:var(--accent)" stroke-width="3"/></svg><span class="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</span>`;
   return xy;
 }
@@ -2019,8 +2086,8 @@ async function openTrip(id){
   let charts='';
   if(has('c')){const cs=P.map(p=>p.c).filter(v=>v!=null),lo=Math.min(0,Math.floor(Math.min(...cs)/20)*20),hi=Math.max(90,Math.ceil(Math.max(...cs)/10)*10),ticks=[];for(let v=lo;v<=hi;v+=20)ticks.push(v);
     charts+=`<div class="chart-h"><span>Warm-up</span><span>°C · minutes</span></div>`+tChart(P,'c',{min:lo,max:hi,ticks,color:'url(#gCool)',label:'Coolant temperature over the trip',
-      defs:Y=>`<defs><linearGradient id="gCool" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${Y(40).toFixed(1)}" y2="${Y(85).toFixed(1)}"><stop offset="0" style="stop-color:var(--cool)"/><stop offset=".45" style="stop-color:var(--warmup)"/><stop offset=".9" style="stop-color:var(--ok)"/></linearGradient></defs>`,
-      guides:[{v:80,label:'80 °C, ready',color:'var(--ok)'}],marks:t.driveOffS!=null&&t.driveOffS>15?[{t:t.driveOffS,label:'set off'}]:[]});}
+      defs:Y=>`<defs><linearGradient id="gCool" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${Y(40).toFixed(1)}" y2="${Y(85).toFixed(1)}"><stop offset="0" style="stop-color:var(--indigo)"/><stop offset=".889" style="stop-color:var(--indigo)"/><stop offset=".889" style="stop-color:var(--crimson)"/></linearGradient></defs>`,
+      guides:[{v:80,label:'80 °C, ready',color:'var(--crimson)'}],marks:t.driveOffS!=null&&t.driveOffS>15?[{t:t.driveOffS,label:'set off'}]:[]});}
   const bands=idles.map(i=>({a:i.a,b:i.b,fill:'color-mix(in srgb,var(--soft) 18%,transparent)'}));
   if(has('sp')){const top=Math.max(60,Math.ceil(mx('sp')/20)*20),ticks=[];for(let v=0;v<=top;v+=top>120?40:20)ticks.push(v);
     charts+=`<div class="chart-h"><span>Speed</span><span>km/h · grey: idling</span></div>`+tChart(P,'sp',{min:0,max:top,ticks,color:'var(--accent)',bands,label:'Speed over the trip'});}
@@ -2031,10 +2098,10 @@ async function openTrip(id){
   $('view-trip').innerHTML=`<div class="tv-top"><button class="btn ghost sm" id="tvBack" type="button">← Back</button><span class="when">${dayName(t.start)} · ${hm(t.start)} → ${hm(end)}</span></div>
     ${tripCard(t,{noActs:true})}
     ${mine.length?`<div class="badges">${mine.map(b=>`<div class="badge" style="--bc:${BADGE[b.k].c}">${badgeIcon(b.k)}<span class="tx"><b>${BADGE[b.k].t}</b><span>${b.txt}</span></span></div>`).join('')}</div>`:''}
-    <div class="panel" id="tvMapP"><div class="sec-h"><h2>Route</h2><span class="sum-note">green: start · white: end · grey: idling</span></div><div class="tv-map" id="tvMap"></div></div>
+    <div class="panel" id="tvMapP"><div class="sec-h"><h2>Route</h2><span class="sum-note">blue: start · white: end · grey: idling</span></div><div class="tv-map" id="tvMap"></div></div>
     ${charts?`<div class="tv-read" id="tvRead">Slide a finger along a chart to read any moment.</div><div class="panel">${charts}</div>`:''}
     ${sc?`<div class="panel"><div class="sec-h"><h2>The start</h2><span class="sum-note">volts · seconds from the starter</span></div>${sc}
-      <div class="legend" style="margin-top:6px"><span><i style="background:var(--cool)"></i>key halfway</span><span><i style="background:var(--bad)"></i>starter</span><span><i style="background:var(--ok)"></i>charging</span></div>
+      <div class="legend" style="margin-top:6px"><span><i style="background:var(--cool)"></i>key halfway</span><span><i style="background:var(--bad)"></i>starter</span><span><i style="background:color-mix(in srgb,var(--fg) 45%,transparent)"></i>charging</span></div>
       <p class="tv-sub">${s0.restV.toFixed(1)} V at rest${s0.halfS!=null?` · key halfway ${s0.halfS} s`+(s0.glowV!=null?`, the glow plugs pulled it to ${s0.glowV} V`:''):''}${s0.crankMed!=null?` · starter ${s0.crankS??'–'} s at ${s0.crankMed.toFixed(1)} V`:''}${s0.altS!=null?` · charging ${s0.altS} s after it caught`:''}</p></div>`:''}
     <div class="panel"><div class="sec-h"><h2>Idling</h2><span class="sum-note">${idles.length?fmt(idleTot)+' in '+idles.length+' stop'+(idles.length>1?'s':'')+' of 20 s or more':''}</span></div>
       ${idles.length?`<ul class="idles">${idles.map((i,n)=>`<li><span>${hm(t.start+i.a*1000)}${n===0&&i.a<15?' · before setting off':''}</span><span>${fmt(i.b-i.a)}</span></li>`).join('')}</ul>`:'<p class="muted small" style="margin:0">No stops of 20 s or more with the engine running.</p>'}</div>`;
@@ -2363,6 +2430,10 @@ async function kLineReset(alive){const k=await kLineAsk();await expireKLine(aliv
 // when it used to (the last revs took 4 s to expire).
 async function vwLost(gen,dead){
   VWL.live=false;
+  // The Bluetooth link itself went mid-exchange: nothing here can be asked or concluded (a K-line question over a closed link
+  // reads as "ignition off" and the engine is then taken for stopped after the reconnect). The reconnect takes it from here,
+  // and VWL.wasLive tells it to reset the engine computer first.
+  if(!connected)return false;
   // Two misses but the channel still answers a test: carry on (once per 20 s, so a half-working channel still gets reset).
   if(!dead&&performance.now()-(VW.falseAlarmAt||-1e9)>20000&&await vKeep(true)){
     VW.falseAlarmAt=performance.now();log('VW mode: two exchanges went unanswered, but the channel still answers: carrying on');VWL.live=true;return true;}
@@ -2489,14 +2560,26 @@ async function vRun(kind){
 }
 
 // =============== wire up ===============
-$('btnConnect').onclick=connect;
+
 $('transportSel').value=transport;
 $('srcSel').value=src;
 $('srcSel').onchange=async()=>{src=$('srcSel').value;store('golf-src',src);VWL.fellBack=false;log('Engine data: '+(src==='vw'?'VW direct':'standard OBD'));
   if(connected&&!VW.busy){await stopLoops();if(VW.open){await vClose();VW.open=false;}VWL.live=false;vwWait=false;initElm();}};
 if(!navigator.serial){$('transportSel').querySelector('[value=serial]').disabled=true;$('transportHint').textContent='This browser can’t use classic Bluetooth, so the app uses Bluetooth LE.';}
 $('transportSel').onchange=()=>{if(connected){wantConnected=false;dropLink();}setTransport($('transportSel').value);log('Connection type: '+transport);};
-$('btnRec').onclick=endTripNow;
+// START on a tap (a tap is what lets the phone show the adapter list the first time); STOP on a tap, or held for a second
+// while the engine runs (the ring fills; let go early and a hint says to hold)
+(()=>{const b=$('btnStart');let t=null,heldAt=-1e9;
+  const end=()=>{clearTimeout(t);t=null;b.classList.remove('holding');};
+  b.addEventListener('pointerdown',()=>{if(b.dataset.s==='off'||!(connected&&engineOn()))return;b.classList.add('holding');
+    t=setTimeout(()=>{end();heldAt=performance.now();stopSession('STOP held with the engine running: the trip ends, letting go of the adapter');},HOLD_MS);});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{if(!t)return;end();
+    const h=$('ssHint');h.hidden=false;clearTimeout(h._t);h._t=setTimeout(()=>{h.hidden=true;},2500);}));
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  // (letting go after a completed hold isn't a START, even if the button has moved by then and the release lands elsewhere)
+  b.addEventListener('click',()=>{if(performance.now()-heldAt<1500)return;
+    if(b.dataset.s==='off')startSession();else if(!(connected&&engineOn()))stopSession();});
+})();
 $('btnDtc').onclick=readDtc;
 $('btnSendLog').onclick=async()=>{const b=$('btnSendLog');if(!gh.token){b.textContent='No GitHub key';return;}b.textContent='Sending…';
   try{await ghPut(`logs/${tripId()}.txt`,logLines.join('\n')+(VW.log.length?'\n\n--- VW lab ---\n'+VW.log.join('\n'):''),'App log');b.textContent='Sent ✓';}catch(e){b.textContent='Failed: '+e.message;}
@@ -2524,10 +2607,9 @@ document.addEventListener('visibilitychange',()=>{if((connected||rec)&&document.
   // Hidden (screen off, or another app in front), Chrome slows a page's timers down to about once a second, and VW mode
   // can't acknowledge the engine computer's packets in time. Logged so a drop can be matched against it.
   if(connected){const m=document.hidden?'app in the background (screen off or another app in front)':'app back in front';log(m[0].toUpperCase()+m.slice(1));vlog('('+m+')');}
-  // v6.1: back in front and not linked: look for the adapter now, not at the next retry (or never, once it has been let go
-  // to sleep). That's what makes "it connects again when you open the app" true when the page stayed open in the meantime.
-  if(document.visibilityState==='visible'&&booted&&!connected&&!linking&&!demo&&!userOff){
-    if(wantConnected){log('App back in front: trying the adapter now');scheduleReconnect(0);}else autoConnect();}});
+  // Back in front during a session whose link has dropped (out of range, or the phone paused the app): try now, not at the
+  // next retry. Outside a session (START not pressed) the app never reaches for the adapter (v6.3).
+  if(document.visibilityState==='visible'&&wantConnected&&!connected&&!linking&&!demo){log('App back in front: trying the adapter now');scheduleReconnect(0);}});
 // The phone holding the app back: a timer that should fire every 0.5 s and didn't for over 1.5 s.
 {let last=performance.now();setInterval(()=>{const now=performance.now(),gap=now-last;last=now;
   if(gap>1500&&connected){const m=`the phone paused the app for ${(gap/1000).toFixed(1)} s`;log(m[0].toUpperCase()+m.slice(1));vlog('('+m+')');}},500);}
@@ -2551,8 +2633,10 @@ async function fixTrips59(){
   for(const t of await getAll('trips'))if(!t.demo&&t.stops===11&&t.engineS===2029&&t.durationS===2104){
     t.stops=0;t.engineS=t.durationS;if(t.state){t.state.stops=0;t.state.engineS=t.durationS;}await put('trips',t);log('Corrected a trip recorded by v5.8: no stops, engine on throughout');}
   store('golf-fix59','1');}
-let booted=false;   // the version check is done and the first connect has started: only then may coming back to the front connect
-openDb().then(async()=>{await fixTrips59();await reviveTrips();renderTrips();renderHome();await swReady;if(!swReloading){booted=true;autoConnect();syncPending();}});
+// v6.3: opening the app doesn't reach for the car (it's read away from it too): START does. The one exception is a trip the
+// phone closed the app in the middle of (paused less than 15 min ago): that session picks up by itself.
+openDb().then(async()=>{await fixTrips59();await reviveTrips();renderTrips();renderHome();await swReady;
+  if(!swReloading){if(paused&&!demo){lastRunAt=Math.max(lastRunAt,pausedAt);sessionAt=pausedAt-1;log('Picking up the session of the paused trip');autoConnect();}syncPending();}});
 // When a new version takes over: reload once, but only if Bluetooth isn't open or opening. Otherwise it waits for next time.
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!swReloading&&!rec&&!connected&&!wantConnected){swReloading=true;location.reload();}});
 updateCockpit(performance.now());
