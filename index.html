@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
-/* One dark cockpit look on purpose: this is used in a car, often at night.
+/* One dark cockpit look on purpose: this is used in a car, at night too.
    v44 redesign: the fullscreen cockpit keeps its exact look; everything around it is new. */
 :root{
   color-scheme:dark;
@@ -358,7 +358,7 @@ body.drive-full .cluster{height:100dvh;border-radius:0;padding:max(10px,env(safe
 .orientpick .pick:active{background:var(--panel2)}
 
 /* v5.10 ---------------------------------------------------------------------------------------------------------------------- */
-/* A step up in the rev limit, and the engine reaching 80 °C, show as a pulse: the phone rides on mute. */
+/* A step up in the rev limit, and the engine reaching 80 °C, show as a pulse, not a sound. */
 @keyframes pz{0%,100%{opacity:0}20%,70%{opacity:1}45%{opacity:.3}}
 /* Golfozaur (v5.11): a T. rex skull in the coolant's colour. Dark when parked; the jaw almost shut while the engine is cold,
    wider while it warms, a full roar once it's warm (one swing, 0.7 s, no looping); the eye socket lit from behind. */
@@ -455,7 +455,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.9</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.10</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -1110,7 +1110,7 @@ let vbuf=[],pendingStart=null;
 //   starter      a sudden plunge to 6-8 V that shudders with each compression, 0.6-1.2 s;
 //   caught       the battery is back at about the level it held just before the starter;
 //   alternator   starts charging (13.3 V and up) 1.5-1.8 s after that.
-// v5.5-v5.7 split the phases at 1.5 V under rest. Cold glow plugs sit right on that line, so on cold mornings the app took them
+// v5.5-v5.7 split the phases at 1.5 V under rest. Cold glow plugs sit right on that line, so on cold starts the app took them
 // for the starter ("9.7 s of cranking" for a start that took 1.2 s), and it counted the alternator's wait as cranking.
 function startPhases(buf,restV){
   const mid=a=>{const s=a.slice().sort((p,q)=>p-q);return s.length?s[Math.floor(s.length/2)]:null;};
@@ -1731,11 +1731,10 @@ function hline(state,title,detail){return `<li><span class="dot ${state}"></span
 //   1 key out      the adapter is set up, then the battery is read at rest: five readings at least, over 2 s, so the step can be
 //                  seen. What gets filed as "at rest" is the middle of the first five (restOf, the rule noteStart uses).
 //   2 key halfway  "Turn the key" once that's in, with a green pulse (no sound: the phone may be on mute). The key shows on the battery
-//                  as the lasting 0.2 V step startPhases looks for. On cold mornings the glow plugs then pull it 1.0-1.5 V
+//                  as the lasting 0.2 V step startPhases looks for. On cold starts the glow plugs then pull it 1.0-1.5 V
 //                  under rest (11.0-11.2 V for about 2 s, then 11.7-11.8 V until the start). When to start stays the
 //                  glow light's call: the battery can't tell when it goes out.
 //   3 start        the starter's plunge (2.8 V under rest, deeper than glow plugs ever go), the engine catching, the start filed.
-// In the recorded starts the key turned 2 to 13 s after the first reading, 4.5 s typically.
 // v6.1: after a stop, the same three steps as at the first start. For about a minute after the engine stops the
 // battery is still coming down from the alternator's 13.8 V, a fall that would pass for a turn of the key: "Engine off" for
 // that minute (SETTLE_MS), then the steps, from the readings taken since. Step 1 then shows the battery before the key, not
@@ -1883,7 +1882,7 @@ async function renderHome(){
   const lastLong=trips.find(x=>(x.hotS||0)>=600);
   const days=lastLong?Math.floor((Date.now()-lastLong.start)/dayMs):null;
   const sootT=trips.filter(x=>x.dpf!=null);const soot=sootT.length?` Soot estimate ${sootT[0].dpf}%${sootT.length>1?` (${sootT[sootT.length-1].dpf}% on ${new Date(sootT[sootT.length-1].start).toLocaleDateString('en-GB',{day:'numeric',month:'short'})})`:''}.`:'';
-  if(trips.length)H.push(days!=null&&days<=10?hline('ok','DPF: had a good run',`${days===0?'Today':days+' day'+(days>1?'s':'')+' ago'}: 10+ minutes at 2000+ rpm above 60 km/h.${soot}`):hline('warn','DPF: due a long run',(days!=null?`Last one ${days} days ago. `:'No long run recorded yet. ')+'20 minutes on the ring road or motorway lets it clean itself.'+soot));
+  if(trips.length)H.push(days!=null&&days<=10?hline('ok','DPF: had a good run',`${days===0?'Today':days+' day'+(days>1?'s':'')+' ago'}: 10+ minutes at 2000+ rpm above 60 km/h.${soot}`):hline('warn','DPF: due a long run',(days!=null?`Last one ${days} days ago. `:'No long run recorded yet. ')+'20 minutes on a ring road or motorway lets it clean itself.'+soot));
   const lug=recent.reduce((a,x)=>a+(x.lugS||0),0);
   if(recent.length&&lug>20)H.push(hline('warn','Driving: labouring at low revs',`${Math.round(lug)} s in recent trips with the pedal deep under 1300 rpm. Drop a gear before you accelerate hard.`));
   $('health').innerHTML=H.join('')||'<li class="muted small">Drive a few trips and this fills in.</li>';
@@ -2648,16 +2647,9 @@ const swReady=new Promise(res=>{
     // a new version is installing: the controllerchange handler reloads; if it doesn't come, carry on anyway
   }).catch(done);
 });
-// v5.9, once: one trip recorded by v5.8 counted 11 stops and lost 75 s of engine time while the engine idled throughout (the
-// battery hovering at 13.5 V after a dropped channel; see tripAuto). Found by its own numbers, so no other trip is touched.
-async function fixTrips59(){
-  if(recall('golf-fix59'))return;
-  for(const t of await getAll('trips'))if(!t.demo&&t.stops===11&&t.engineS===2029&&t.durationS===2104){
-    t.stops=0;t.engineS=t.durationS;if(t.state){t.state.stops=0;t.state.engineS=t.durationS;}await put('trips',t);log('Corrected a trip recorded by v5.8: no stops, engine on throughout');}
-  store('golf-fix59','1');}
 // v6.3: opening the app doesn't reach for the car (it's read away from it too): START does. The one exception is a trip the
 // phone closed the app in the middle of (paused less than an hour ago): that session picks up by itself.
-openDb().then(async()=>{await fixTrips59();await reviveTrips();renderTrips();renderHome();await swReady;
+openDb().then(async()=>{await reviveTrips();renderTrips();renderHome();await swReady;
   if(!swReloading){if(paused&&!demo){lastRunAt=Math.max(lastRunAt,pausedAt);sessionAt=pausedAt-1;log('Picking up the session of the paused trip');autoConnect();}syncPending();}});
 // When a new version takes over: reload once, but only if Bluetooth isn't open or opening. Otherwise it waits for next time.
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!swReloading&&!rec&&!connected&&!wantConnected){swReloading=true;location.reload();}});
