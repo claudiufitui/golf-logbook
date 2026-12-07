@@ -455,7 +455,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.10</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.11</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -948,9 +948,17 @@ async function knownAdapter(){
     const id=recall('golf-dev');return !!(id&&navigator.bluetooth?.getDevices&&(await navigator.bluetooth.getDevices()).some(d=>d.id===id));}
   catch(e){return false;}
 }
+// v6.11: START within a minute of STOP carries on the trip STOP ended, so a STOP pressed by mistake costs nothing. The trip
+// comes back paused and stored as open again; the engine (still running, or started) resumes it the usual way (tripAuto),
+// and the time between counts as a stop only if the engine stopped.
+let lastStop=null;
 async function startSession(){
   if(demo||wantConnected||connected||linking)return;
   sessionAt=Date.now();parkedSince=null;btProblem('');log('START pressed');
+  if(lastStop&&Date.now()-lastStop.at<60000&&!rec&&!paused){
+    paused=lastStop.t;pausedAt=lastStop.pausedAt;await flushChunk(paused);
+    log('START within a minute of STOP: carrying on trip '+paused.id);renderTripState(true);renderTrips();}
+  lastStop=null;
   if(await knownAdapter())await autoConnect();else await connect();
   renderStatus();
 }
@@ -965,7 +973,8 @@ async function stopSession(why){
   for(const k in live)delete live[k];for(const k in fresh)delete fresh[k];
   engOn=false;engFlip=null;   // the engine-running state starts over too
   stopGps();try{wake?.release();}catch(e){}
-  if(rec||paused){log('STOP: the trip ends here');await endTripNow();}
+  if(rec||paused){log('STOP: the trip ends here');const t=rec||paused,pa=rec?Date.now():pausedAt;await endTripNow();
+    if(!why&&!t.demo)lastStop={t,at:Date.now(),pausedAt:pa};}   // START within a minute carries it on (startSession)
   gps={};updateCockpit(performance.now());   // Home shows dashes, not the last revs and speed
   renderStatus();
 }
@@ -1457,22 +1466,78 @@ const gh={repo:recall('golf-gh-repo')||'',token:recall('golf-gh-token')||''};
 $('ghRepo').value=gh.repo;if(gh.token)$('ghToken').value='••••••••';
 function ghStatus(t,cls){const e=$('ghStatus');e.textContent=t;e.style.color=cls?`var(--${cls})`:'';}
 const b64=str=>{const bytes=new TextEncoder().encode(str);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin);};
+const ghUrl=path=>`https://api.github.com/repos/${gh.repo}/contents/${path}`;
+const ghHead=()=>({'Authorization':'Bearer '+gh.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
 async function ghPut(path,content,message){
-  const url=`https://api.github.com/repos/${gh.repo}/contents/${path}`;
-  const H={'Authorization':'Bearer '+gh.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  const url=ghUrl(path),H=ghHead();
   let sha;const g=await fetch(url,{headers:H});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error('GitHub '+g.status);
   const r=await fetch(url,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message,content:b64(content),...(sha?{sha}:{})})});
   if(!r.ok)throw new Error('GitHub '+r.status+(r.status===401?' (key not accepted)':r.status===404?' (repo not found, or the key can’t see it)':r.status===403?' (key lacks write permission)':''));
 }
+// v6.11: a file read back as text (null if it isn't there), and a file deleted; both for joining trips
+async function ghText(path){
+  const r=await fetch(ghUrl(path),{headers:{...ghHead(),'Accept':'application/vnd.github.raw+json'}});
+  if(r.status===404)return null;if(!r.ok)throw new Error('GitHub '+r.status);return r.text();
+}
+async function ghDel(path,message){
+  const url=ghUrl(path),H=ghHead();const g=await fetch(url,{headers:H});
+  if(g.status===404)return;if(!g.ok)throw new Error('GitHub '+g.status);
+  const r=await fetch(url,{method:'DELETE',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message,sha:(await g.json()).sha})});
+  if(!r.ok&&r.status!==404)throw new Error('GitHub '+r.status);
+}
 let syncing=false,syncAgain=false;
 async function syncTrip(t){
-  const csv=await tripCsv(t.id);const meta={...t};delete meta.state;delete meta.spark;
+  const csv=await tripCsv(t.id);const meta={...t};delete meta.state;delete meta.spark;delete meta.ghJoin;
   const dir='trips/'+t.id.slice(0,4)+'/'+t.id.slice(4,6);
   await ghPut(`${dir}/${t.id}.csv`,csv,`Trip ${t.id}: ${t.km} km`);
   await ghPut(`${dir}/${t.id}.json`,JSON.stringify(meta,null,1),`Trip ${t.id} summary`);
   // The app's log goes with every recent trip, so Claude can see what happened without anyone pressing a button.
   {const lg=recall('golf-log-'+t.id);if(lg){try{await ghPut(`${dir}/${t.id}.log.txt`,lg,`Trip ${t.id} log`);try{localStorage.removeItem('golf-log-'+t.id);}catch(e){}}catch(e){log('Log upload: '+e.message);}}}
-  t.synced=true;await put('trips',t);
+  // v6.11: a trip joined into this one (joinTrips): its log goes on the end of this one's, then its own files go. The mark
+  // makes a second attempt (after a failure part-way) add nothing twice.
+  for(const id of t.ghJoin||[]){
+    const d2='trips/'+id.slice(0,4)+'/'+id.slice(4,6),mark=`\n\n=== Joined: trip ${id} ===\n\n`;
+    const own=(await ghText(`${dir}/${t.id}.log.txt`))??'',other=recall('golf-log-'+id)??await ghText(`${d2}/${id}.log.txt`);
+    if(other&&!own.includes(mark))await ghPut(`${dir}/${t.id}.log.txt`,own+mark+other,`Trip ${t.id} log, joined with ${id}`);
+    for(const ext of ['csv','json','log.txt'])await ghDel(`${d2}/${id}.${ext}`,`Trip ${id} joined into ${t.id}`);
+    try{localStorage.removeItem('golf-log-'+id);}catch(e){}
+  }
+  t.ghJoin=[];t.synced=true;await put('trips',t);
+}
+// v6.11: two trips made one, for a STOP pressed by mistake. The later trip's readings carry on the earlier one (their times
+// counted from its start), the time between them counts as a stop, totals add up, the highest values and the first start
+// stand, and the numbers worked out from the readings are worked out again. All in one step on the phone; the copy on GitHub
+// follows with the next send (syncTrip).
+async function joinTrips(aId,bId){
+  const all=await getAll('trips'),A=all.find(x=>x.id===aId),B=all.find(x=>x.id===bId);
+  if(!idb||!A||!B||A.open||B.open||A.demo||B.demo||B.start<=A.start)return false;
+  const FA=A.fields||['t'].concat(FIELDS,EXTRA),FB=B.fields||FA,map=FA.map(k=>FB.indexOf(k)),off=(B.start-A.start)/1000;
+  const byI=(x,y)=>x.i-y.i,chA=(await getAll('chunks',IDBKeyRange.bound([aId,0],[aId,1e9]))).sort(byI),chB=(await getAll('chunks',IDBKeyRange.bound([bId,0],[bId,1e9]))).sort(byI);
+  let i=chA.reduce((m,c)=>Math.max(m,c.i+1),0);
+  const moved=chB.map(c=>({trip:aId,i:i++,rows:c.rows.map(r=>map.map((j,k)=>k===0?Math.round((r[j]+off)*10)/10:j<0?null:r[j]))}));
+  const n=v=>+v||0,hi=(x,y)=>x==null?y??null:y==null?x:Math.max(x,y),lo=(x,y)=>x==null?y??null:y==null?x:Math.min(x,y),sA=A.state||{},sB=B.state||{};
+  const M={...A,end:B.end,durationS:Math.round((B.end-A.start)/1000),engineS:n(A.engineS)+n(B.engineS),stops:n(A.stops)+n(B.stops)+1,
+    km:+(n(A.km)+n(B.km)).toFixed(2),fuelL:+(n(A.fuelL)+n(B.fuelL)).toFixed(3),samples:n(A.samples)+n(B.samples),
+    idleS:n(A.idleS)+n(B.idleS),hotS:n(A.hotS)+n(B.hotS),lugS:n(A.lugS)+n(B.lugS),
+    maxRpm:hi(A.maxRpm,B.maxRpm),maxBoost:hi(A.maxBoost,B.maxBoost),maxSpeed:hi(A.maxSpeed,B.maxSpeed),maxCoolant:hi(A.maxCoolant,B.maxCoolant),
+    warmTo80S:A.warmTo80S??(B.warmTo80S!=null?n(A.engineS)+B.warmTo80S:null),outsideC:B.outsideC??A.outsideC,minVolt:lo(A.minVolt,B.minVolt),
+    starts:(A.starts||[]).concat(B.starts||[]),radWarm:hi(A.radWarm,B.radWarm),dpf:B.dpf??A.dpf,
+    vw:A.vw||B.vw?{ourTests:n(A.vw?.ourTests)+n(B.vw?.ourTests),ecuTests:n(A.vw?.ecuTests)+n(B.vw?.ecuTests),longestGapS:hi(A.vw?.longestGapS,B.vw?.longestGapS),
+      repeats:n(A.vw?.repeats)+n(B.vw?.repeats),drops:n(A.vw?.drops)+n(B.vw?.drops)}:null,
+    supported:[...new Set([...(A.supported||[]),...(B.supported||[])])],spark:(A.spark||[]).concat(B.spark||[]),
+    joined:(A.joined||[]).concat(bId,B.joined||[]),ghJoin:(A.ghJoin||[]).concat(bId,B.ghJoin||[]),synced:false};
+  M.avgL100=M.km>0.5?+(M.fuelL/M.km*100).toFixed(2):null;
+  M.state={...sA,vwS:n(sA.vwS)+n(sB.vwS),km:M.km,fuel:M.fuelL,idleS:M.idleS,hotS:M.hotS,engineS:M.engineS,stops:M.stops,lugS:M.lugS,maxRpm:M.maxRpm,
+    maxBoost:M.maxBoost,maxSpeed:M.maxSpeed,maxCoolant:M.maxCoolant,minVolt:M.minVolt,starts:M.starts,spark:M.spark,radWarm:M.radWarm,dpf:M.dpf,warm80:M.warmTo80S,chunk:i,n:M.samples};
+  if(sA.vwS!=null||sB.vwS!=null){M.src=M.state.vwS>M.engineS/2?'vw':'obd';M.calib=M.src==='vw'?1:A.calib;}
+  M.restV=coldStart(M)?.restV??null;M.crankV=coldStart(M)?.crankV??null;
+  Object.assign(M,tripMetrics(M,chA.flatMap(c=>c.rows).concat(moved.flatMap(c=>c.rows))));
+  const ok=await new Promise(res=>{try{const tx=idb.transaction(['trips','chunks'],'readwrite'),T=tx.objectStore('trips'),C=tx.objectStore('chunks');
+    moved.forEach(c=>C.put(c));chB.forEach(c=>C.delete([bId,c.i]));T.put(M);T.delete(bId);
+    tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>res(false);}catch(e){res(false);}});
+  if(!ok)return false;
+  log(`Trip ${bId} joined into ${aId}: ${M.km} km, ${M.stops} stop${M.stops>1?'s':''}`);renderTrips();renderHome();syncPending();
+  return true;
 }
 async function syncPending(force){
   if(!gh.token||!gh.repo)return;if(syncing){syncAgain=true;return;}syncing=true;syncAgain=false;
@@ -2042,7 +2107,9 @@ function tripPoints(t,rows){const F=t.fields||[],ix=k=>F.indexOf(k),I={t:ix('t')
     P.push({t:tt,rpm:I.r>=0?r[I.r]:null,sp:(I.s>=0?r[I.s]:null)??(I.g>=0?r[I.g]:null),c:I.c>=0?r[I.c]:null,lat:I.la>=0?r[I.la]:null,lon:I.lo>=0?r[I.lo]:null});}
   return P;}
 function idleStretches(P){const out=[];let a=null,last=null;
-  for(const p of P){if((p.rpm??0)>300&&(p.sp??0)<2){if(a==null)a=p;last=p;}
+  // v6.11: a stretch with no readings (the engine off at a stop) ends one: it isn't idling
+  for(const p of P){if(a!=null&&p.t-last.t>20){if(last.t-a.t>=20)out.push({a:a.t,b:last.t,lat:a.lat,lon:a.lon});a=null;}
+    if((p.rpm??0)>300&&(p.sp??0)<2){if(a==null)a=p;last=p;}
     else if(a!=null&&p.t-last.t>3){if(last.t-a.t>=20)out.push({a:a.t,b:last.t,lat:a.lat,lon:a.lon});a=null;}}
   if(a!=null&&last.t-a.t>=20)out.push({a:a.t,b:last.t,lat:a.lat,lon:a.lon});return out;}
 // A chart over the trip's minutes. One measure per chart; o: min, max, ticks, color, label, guides, marks, bands, defs(Y).
@@ -2055,8 +2122,12 @@ function tChart(P,key,o){
   const mins=t1/60,st=mins<=10?2:mins<=25?5:mins<=60?10:20;
   for(let m=0;m<=mins+0.01;m+=st)s+=`<text x="${X(m*60).toFixed(1)}" y="${H-6}" text-anchor="middle">${m}</text>`;
   for(const g of o.guides||[])s+=`<line x1="${L}" x2="${W-R}" y1="${Y(g.v).toFixed(1)}" y2="${Y(g.v).toFixed(1)}" style="stroke:${g.color}" stroke-width="1.5" stroke-dasharray="6 6"/><text class="lb" x="${L+6}" y="${(Y(g.v)-7).toFixed(1)}" style="fill:${g.color}">${g.label}</text>`;
-  const k=Math.max(1,Math.ceil(P.length/700));let d='',pen=false;
-  for(let i=0;i<P.length;i+=k){const v=P[i][key];if(v==null){pen=false;continue;}d+=(pen?'L':'M')+X(P[i].t).toFixed(1)+' '+Y(Math.max(o.min,Math.min(o.max,v))).toFixed(1);pen=true;}
+  // the line lifts where a reading is missing, and (v6.11) over a stretch with no readings at all: the engine off at a stop
+  const k=Math.max(1,Math.ceil(P.length/700));let d='',pen=false,li=-1;
+  for(let i=0;i<P.length;i+=k){const v=P[i][key];
+    if(pen)for(let j=li+1;j<=i;j++)if(P[j].t-P[j-1].t>20){pen=false;break;}
+    if(v==null){pen=false;continue;}li=i;
+    d+=(pen?'L':'M')+X(P[i].t).toFixed(1)+' '+Y(Math.max(o.min,Math.min(o.max,v))).toFixed(1);pen=true;}
   s+=`<path d="${d}" fill="none" style="stroke:${o.color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
   for(const m of o.marks||[])s+=`<line x1="${X(m.t).toFixed(1)}" x2="${X(m.t).toFixed(1)}" y1="${T}" y2="${H-B}" style="stroke:var(--soft)" stroke-width="1.5" stroke-dasharray="4 5"/><text class="lb" x="${(X(m.t)+7).toFixed(1)}" y="${H-B-9}" style="fill:var(--soft)">${m.label}</text>`;
   return s+`<line class="scrub" x1="-20" x2="-20" y1="${T}" y2="${H-B}"/></svg>`;
@@ -2104,6 +2175,10 @@ async function openTrip(id){
   const rows=t.demo?[]:await tripRows(id),P=tripPoints(t,rows),idles=idleStretches(P),end=t.end||(t.start+(t.durationS||0)*1000);
   if(!tv)history.pushState({tv:id},'');tv={id,from:tv?.from||curView()};showView('trip');
   const mine=badgesFor(all).filter(b=>b.id===id);
+  // v6.11: the trip before this one, if it ended less than an hour before this one began: the two can be joined
+  let prev=t.demo||t.open?null:all.filter(x=>!x.demo&&!x.open&&x.start<t.start).sort((a,b)=>b.start-a.start)[0]??null;
+  if(prev&&t.start-(prev.end||prev.start)>=LONG_OFF)prev=null;
+  const gapMin=prev?Math.max(1,Math.round((t.start-(prev.end||prev.start))/60000)):0;
   const has=k=>P.some(p=>p[k]!=null),mx=k=>Math.max(0,...P.map(p=>p[k]??0));
   let charts='';
   if(has('c')){const cs=P.map(p=>p.c).filter(v=>v!=null),lo=Math.min(0,Math.floor(Math.min(...cs)/20)*20),hi=Math.max(90,Math.ceil(Math.max(...cs)/10)*10),ticks=[];for(let v=lo;v<=hi;v+=20)ticks.push(v);
@@ -2126,7 +2201,13 @@ async function openTrip(id){
       <div class="legend" style="margin-top:6px"><span><i style="background:var(--cool)"></i>key halfway</span><span><i style="background:var(--bad)"></i>starter</span><span><i style="background:color-mix(in srgb,var(--fg) 45%,transparent)"></i>charging</span></div>
       <p class="tv-sub">${s0.restV.toFixed(1)} V at rest${s0.halfS!=null?` · key halfway ${s0.halfS} s`+(s0.glowV!=null?`, the glow plugs pulled it to ${s0.glowV} V`:''):''}${s0.crankMed!=null?` · starter ${s0.crankS??'–'} s at ${s0.crankMed.toFixed(1)} V`:''}${s0.altS!=null?` · charging ${s0.altS} s after it caught`:''}</p></div>`:''}
     <div class="panel"><div class="sec-h"><h2>Idling</h2><span class="sum-note">${idles.length?fmt(idleTot)+' in '+idles.length+' stop'+(idles.length>1?'s':'')+' of 20 s or more':''}</span></div>
-      ${idles.length?`<ul class="idles">${idles.map((i,n)=>`<li><span>${hm(t.start+i.a*1000)}${n===0&&i.a<15?' · before setting off':''}</span><span>${fmt(i.b-i.a)}</span></li>`).join('')}</ul>`:'<p class="muted small" style="margin:0">No stops of 20 s or more with the engine running.</p>'}</div>`;
+      ${idles.length?`<ul class="idles">${idles.map((i,n)=>`<li><span>${hm(t.start+i.a*1000)}${n===0&&i.a<15?' · before setting off':''}</span><span>${fmt(i.b-i.a)}</span></li>`).join('')}</ul>`:'<p class="muted small" style="margin:0">No stops of 20 s or more with the engine running.</p>'}</div>
+    ${prev?`<div class="panel"><div class="sec-h"><h2>Join with the trip before</h2></div>
+      <p class="tv-sub" style="margin:0 0 12px">If STOP ended the ${hm(prev.start)} trip by mistake, this makes the two one trip, the ${gapMin} min between them a stop.</p>
+      <button class="btn" id="tvJoin" type="button">Join with ${hm(prev.start)} → ${hm(prev.end)}</button></div>`:''}`;
+  // v6.11: two taps, so a brush of the finger doesn't join anything
+  const jb=$('tvJoin');if(jb)jb.onclick=async()=>{if(!jb.dataset.sure){jb.dataset.sure='1';jb.textContent='Tap again to join them';return;}
+    jb.disabled=true;jb.textContent='Joining…';if(await joinTrips(prev.id,t.id))openTrip(prev.id);else jb.textContent='Couldn’t join them';};
   window.scrollTo(0,0);
   const xy=routeMap($('tvMap'),P,idles);if(!xy)$('tvMapP').hidden=true;
   $('tvBack').onclick=()=>history.back();
@@ -2164,7 +2245,19 @@ function vstep(s,ok){VW.steps.push((ok===false?'✗ ':ok?'✓ ':'· ')+s);vlog('
 function vframes(r){const fr=[];for(const l of lines(r)){const L=l.toUpperCase();if(!/^[0-9A-F]{5,}$/.test(L))continue;const b=[];for(let j=3;j+1<L.length;j+=2)b.push(parseInt(L.slice(j,j+2),16));fr.push({id:parseInt(L.slice(0,3),16),b});}return fr;}
 async function vsend(hex,count,timeout=1500){
   const t0=performance.now();const r=await cmd(hex+(count?count.toString(16).toUpperCase():''),timeout);const ms=Math.round(performance.now()-t0);
-  vlog(`> ${hex}${count?' ['+count+']':''}   < ${clean(r)}   ${ms} ms`);VW.lastTx=performance.now();return {r,fr:vframes(r),ms};}
+  vlog(`> ${hex}${count?' ['+count+']':''}   < ${clean(r)}   ${ms} ms`);VW.lastTx=performance.now();const fr=vframes(r);linkNote(hex,fr,ms);return {r,fr,ms};}
+// v6.11: the link's speed, a line in the app's log about once a minute while VW mode reads. The engine computer answers a
+// channel test (A3) at once, so its round trip is almost all phone <-> adapter; an ACK (Bx) also waits out the adapter's own
+// timeout. ACKs that arrive late are what make the engine computer drop the channel. After two minutes with no exchanges
+// (the engine off, no session) the count starts over instead of reporting on the gap.
+const LINK={at:0,a3:[],ack:[]};
+function linkNote(hex,fr,ms){
+  const now=Date.now();if(now-LINK.at>120000){LINK.at=now;LINK.a3=[];LINK.ack=[];}
+  if(hex==='A3'&&fr.some(x=>x.b[0]===0xA1))LINK.a3.push(ms);else if(/^B[0-9A-F]$/.test(hex))LINK.ack.push(ms);
+  if(now-LINK.at<60000)return;
+  const a=LINK.a3.slice().sort((x,y)=>x-y),k=LINK.ack,pc=(l,v)=>l.length?Math.round(l.filter(x=>x>v).length/l.length*100):0;
+  if(a.length||k.length)log(`Link, last ${Math.round((now-LINK.at)/1000)} s: ${a.length} channel tests, median ${a.length?a[a.length>>1]:'–'} ms, ${pc(a,100)}% over 100 ms; ${k.length} ACKs, ${pc(k,250)}% over 250 ms; slowest ${Math.max(0,...a,...k)} ms`);
+  LINK.at=now;LINK.a3=[];LINK.ack=[];}
 async function vat(c,t=1500){const r=await cmd(c,t);vlog(c+' → '+clean(r));return clean(r);}
 // Open the channel to the engine ECU.
 async function vOpen(maxTries=1e9){
