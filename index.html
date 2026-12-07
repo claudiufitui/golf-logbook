@@ -455,7 +455,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.11</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.12</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -1468,21 +1468,25 @@ function ghStatus(t,cls){const e=$('ghStatus');e.textContent=t;e.style.color=cls
 const b64=str=>{const bytes=new TextEncoder().encode(str);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin);};
 const ghUrl=path=>`https://api.github.com/repos/${gh.repo}/contents/${path}`;
 const ghHead=()=>({'Authorization':'Bearer '+gh.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+// v6.12: every GitHub request skips the browser's cache. GitHub gives a file's raw text and its JSON description the same
+// ETag, so after reading a log as text, Chrome asked "changed?" for the JSON, got "no" (304) and handed back the cached
+// text: "Unexpected non-whitespace character after JSON". A cached reply could also carry a file's old sha after a change.
+const ghFetch=(url,o={})=>fetch(url,{...o,cache:'no-store'});
 async function ghPut(path,content,message){
   const url=ghUrl(path),H=ghHead();
-  let sha;const g=await fetch(url,{headers:H});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error('GitHub '+g.status);
-  const r=await fetch(url,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message,content:b64(content),...(sha?{sha}:{})})});
+  let sha;const g=await ghFetch(url,{headers:H});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error('GitHub '+g.status);
+  const r=await ghFetch(url,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message,content:b64(content),...(sha?{sha}:{})})});
   if(!r.ok)throw new Error('GitHub '+r.status+(r.status===401?' (key not accepted)':r.status===404?' (repo not found, or the key can’t see it)':r.status===403?' (key lacks write permission)':''));
 }
 // v6.11: a file read back as text (null if it isn't there), and a file deleted; both for joining trips
 async function ghText(path){
-  const r=await fetch(ghUrl(path),{headers:{...ghHead(),'Accept':'application/vnd.github.raw+json'}});
+  const r=await ghFetch(ghUrl(path),{headers:{...ghHead(),'Accept':'application/vnd.github.raw+json'}});
   if(r.status===404)return null;if(!r.ok)throw new Error('GitHub '+r.status);return r.text();
 }
 async function ghDel(path,message){
-  const url=ghUrl(path),H=ghHead();const g=await fetch(url,{headers:H});
+  const url=ghUrl(path),H=ghHead();const g=await ghFetch(url,{headers:H});
   if(g.status===404)return;if(!g.ok)throw new Error('GitHub '+g.status);
-  const r=await fetch(url,{method:'DELETE',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message,sha:(await g.json()).sha})});
+  const r=await ghFetch(url,{method:'DELETE',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message,sha:(await g.json()).sha})});
   if(!r.ok&&r.status!==404)throw new Error('GitHub '+r.status);
 }
 let syncing=false,syncAgain=false;
@@ -1543,8 +1547,14 @@ async function syncPending(force){
   if(!gh.token||!gh.repo)return;if(syncing){syncAgain=true;return;}syncing=true;syncAgain=false;
   try{const list=(await getAll('trips')).filter(t=>!t.open&&!t.demo&&(force||!t.synced)).sort((a,b)=>a.start-b.start);
     if(!list.length){ghStatus('All trips are already sent.','ok');return;}
-    let n=0;for(const t of list){ghStatus(`Sending ${++n} of ${list.length}…`);await syncTrip(t);}
-    ghStatus(`Sent ${list.length} trip${list.length>1?'s':''} · ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`,'ok');renderTrips();
+    // v6.12: a trip that can't be sent no longer holds back the ones after it; a problem with the key or the repository
+    // (it would fail for every trip) still stops the round
+    let n=0;const bad=[];
+    for(const t of list){ghStatus(`Sending ${++n} of ${list.length}…`);
+      try{await syncTrip(t);}catch(e){bad.push(e.message);log(`Sync, trip ${t.id}: ${e.message}`);if(/\((key|repo) /.test(e.message))break;}}
+    const at=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+    if(bad.length)ghStatus(`Couldn’t send ${bad.length} of ${list.length}: ${bad[0]} · ${at}`,'bad');
+    else ghStatus(`Sent ${list.length} trip${list.length>1?'s':''} · ${at}`,'ok');renderTrips();
   }catch(e){ghStatus('Couldn’t send: '+e.message,'bad');log('Sync: '+e.message);}
   finally{syncing=false;if(syncAgain)syncPending();}
 }
