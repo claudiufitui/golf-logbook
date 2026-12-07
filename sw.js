@@ -1,7 +1,7 @@
 // Always get the newest file. GitHub's CDN can hand out a copy up to 10 minutes old even when asked not to,
 // so every request carries a unique ?_= that the CDN has never seen. Offline, fall back to the saved copy.
-const C='golf-logbook-v6.8';
-const FILES=['./','index.html','manifest.webmanifest','icon-gauge-192.png','icon-gauge-512.png'];
+const C='golf-logbook-v6.9';
+const FILES=['./','index.html','manifest.webmanifest','icon-dial-192.png','icon-dial-512.png'];
 const fresh=u=>fetch(u+(u.includes('?')?'&':'?')+'_='+Date.now(),{cache:'no-store'});
 self.addEventListener('install',e=>{self.skipWaiting();
   e.waitUntil(caches.open(C).then(c=>Promise.all(FILES.map(u=>fresh(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return c.put(u,r);})))));});
