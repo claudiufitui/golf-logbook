@@ -118,7 +118,7 @@ label.check input{width:20px;height:20px;accent-color:var(--accent)}
 .livebar .v{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:4px}
 .u{font-family:var(--mono);font-size:10.5px;color:var(--dim);white-space:nowrap}
 /* v6.3 START/STOP, like a car's push button: a dark face in a bezel with a ring that lights up (v6.5: blue while it says START,
-   red while it says STOP, pulsing while it looks for the adapter). Held to stop with the engine on, the ring fills in white.
+   red while it says STOP, pulsing while it looks for the adapter). Both work on a plain tap (v6.7).
    v6.5: Drive mode is its twin, the same size, the two side by side like buttons on a console: a steering wheel and DRIVE on
    the same dark face, in a plain steel ring, since it opens a view and has no state of its own to light up. */
 .hero-actions{display:flex;align-items:center;justify-content:center;gap:clamp(28px,10vw,44px);margin-top:2px}
@@ -141,10 +141,6 @@ label.check input{width:20px;height:20px;accent-color:var(--accent)}
 .ss[data-s=look]::before{animation:ssPulse 1.4s ease-in-out infinite}
 .ss:active .ss-face{box-shadow:inset 0 3px 9px rgba(0,0,0,.9)}
 @keyframes ssPulse{50%{opacity:.35}}
-.ss-prog{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
-.ss-prog circle{fill:none;stroke:var(--fg);stroke-width:4;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
-.ss.holding .ss-prog circle{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
-.ss-hint{display:block;margin-top:-6px;font:500 12.5px var(--body);color:var(--soft);text-align:center}
 #tripInfo{display:block;text-align:center}#tripInfo:empty{display:none}
 
 /* ---- stats ---- */
@@ -459,7 +455,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.6</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.7</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -496,14 +492,12 @@ details.sub>.inner{padding:0 0 14px}
         </div>
         <div class="hero-actions">
           <button class="ss" id="btnStart" data-s="off" aria-label="Start: connect to the car">
-            <svg class="ss-prog" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42.2" pathLength="100"/></svg>
             <span class="ss-face" aria-hidden="true"><b class="w1">START</b><b class="w2">STOP</b></span>
           </button>
           <button class="ss dm" id="btnDrive" aria-label="Drive mode: the dashboard">
             <span class="ss-face" aria-hidden="true"><svg class="wheel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.5 10.5c3-1 5.8-1.5 8.5-1.5s5.5.5 8.5 1.5M10 13.8l-3 6.4M14 13.8l3 6.4"/></svg><b>DRIVE</b></span>
           </button>
         </div>
-        <span class="ss-hint" id="ssHint" hidden>Hold STOP to end the trip while the engine runs</span>
         <span class="muted small" id="tripInfo"></span>
       </div>
 
@@ -930,8 +924,9 @@ function scheduleReconnect(delay=8000){
 // adapter draws a few hundredths of an amp: an hour of it takes from the battery about what a few seconds of glow plugs do.
 // v6.3 START/STOP: opening the app no longer reaches for the car; START starts a session. The app finds the adapter (the one
 // paired before, or one picked from a list the first time), reads the battery at rest and stays with it through stops. STOP
-// ends the trip there and then (it replaced "End trip now") and lets go of the adapter. While the engine runs it has to be
-// held for a second, as in a car, so that a brush of the thumb can't cut a trip short.
+// ends the trip there and then (it replaced "End trip now") and lets go of the adapter. v6.7: always on a plain tap. v6.3-v6.6
+// wanted it held for a second while the engine ran, but the app can be a moment late seeing the engine stop, and a tap made
+// just after turning the key off turned into a hold half-way through. The app works out for itself when the engine stopped.
 // v6.5: the trip waits through any stop, however long, until STOP. It ends on its own only when the engine has been off for an
 // hour AND the adapter has been out of reach for 5 minutes (a Bluetooth blip doesn't count): still connected means the phone
 // is by the car and the trip is being kept on purpose; gone for that long means STOP was forgotten. v6.1-v6.4 ended it after
@@ -947,7 +942,7 @@ function endUnattended(){
 }
 let sessionAt=0;
 // the engine counts as running while a trip records, or revs came in the last 2.5 s (a reading kept after the engine stops doesn't)
-const HOLD_MS=1000,engineOn=()=>!!rec||((live.rpm??0)>300&&performance.now()-(fresh.rpm||0)<2500);
+const engineOn=()=>!!rec||((live.rpm??0)>300&&performance.now()-(fresh.rpm||0)<2500);
 async function knownAdapter(){
   try{if(transport==='serial')return !!navigator.serial&&(await navigator.serial.getPorts()).length>0;
     const id=recall('golf-dev');return !!(id&&navigator.bluetooth?.getDevices&&(await navigator.bluetooth.getDevices()).some(d=>d.id===id));}
@@ -960,7 +955,8 @@ async function startSession(){
   renderStatus();
 }
 async function stopSession(why){
-  log(why||'STOP pressed: letting go of the adapter');
+  // the log says if the app still had the engine running when STOP came (it takes a moment to see the engine stop)
+  log((why||'STOP pressed: letting go of the adapter')+(!why&&connected&&engineOn()?' (the app still had the engine running)':''));
   // the link goes first, so no new trip can start from the running engine while this one is being closed
   wantConnected=false;clearTimeout(reconTimer);reconSince=null;waitStart=false;
   pollGen++;   // a reading still on its way from the adapter is dropped, not applied
@@ -2594,19 +2590,9 @@ $('srcSel').onchange=async()=>{src=$('srcSel').value;store('golf-src',src);VWL.f
   if(connected&&!VW.busy){await stopLoops();if(VW.open){await vClose();VW.open=false;}VWL.live=false;vwWait=false;initElm();}};
 if(!navigator.serial){$('transportSel').querySelector('[value=serial]').disabled=true;$('transportHint').textContent='This browser can’t use classic Bluetooth, so the app uses Bluetooth LE.';}
 $('transportSel').onchange=()=>{if(connected){wantConnected=false;dropLink();}setTransport($('transportSel').value);log('Connection type: '+transport);};
-// START on a tap (a tap is what lets the phone show the adapter list the first time); STOP on a tap, or held for a second
-// while the engine runs (the ring fills; let go early and a hint says to hold)
-(()=>{const b=$('btnStart');let t=null,heldAt=-1e9;
-  const end=()=>{clearTimeout(t);t=null;b.classList.remove('holding');};
-  b.addEventListener('pointerdown',()=>{if(b.dataset.s==='off'||!(connected&&engineOn()))return;b.classList.add('holding');
-    t=setTimeout(()=>{end();heldAt=performance.now();stopSession('STOP held with the engine running: the trip ends, letting go of the adapter');},HOLD_MS);});
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{if(!t)return;end();
-    const h=$('ssHint');h.hidden=false;clearTimeout(h._t);h._t=setTimeout(()=>{h.hidden=true;},2500);}));
-  b.addEventListener('contextmenu',e=>e.preventDefault());
-  // (letting go after a completed hold isn't a START, even if the button has moved by then and the release lands elsewhere)
-  b.addEventListener('click',()=>{if(performance.now()-heldAt<1500)return;
-    if(b.dataset.s==='off')startSession();else if(!(connected&&engineOn()))stopSession();});
-})();
+// START and STOP, each on a plain tap (a tap is also what lets the phone show the adapter list the first time)
+$('btnStart').addEventListener('click',()=>{if($('btnStart').dataset.s==='off')startSession();else stopSession();});
+$('btnStart').addEventListener('contextmenu',e=>e.preventDefault());
 $('btnDtc').onclick=readDtc;
 $('btnSendLog').onclick=async()=>{const b=$('btnSendLog');if(!gh.token){b.textContent='No GitHub key';return;}b.textContent='Sending…';
   try{await ghPut(`logs/${tripId()}.txt`,logLines.join('\n')+(VW.log.length?'\n\n--- VW lab ---\n'+VW.log.join('\n'):''),'App log');b.textContent='Sent ✓';}catch(e){b.textContent='Failed: '+e.message;}
