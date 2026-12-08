@@ -455,7 +455,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.12</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.13</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -993,18 +993,46 @@ async function autoConnect(){
   }catch(e){log('Auto-connect: '+e.message);}
 }
 function flush(){const i=rxBuf.indexOf('>');const chunk=rxBuf.slice(0,i);rxBuf=rxBuf.slice(i+1);if(pending){const p=pending;pending=null;clearTimeout(p.t);p.res(chunk);}else if(stale>0)stale--;}
-async function writeStr(s){const d=new TextEncoder().encode(s+'\r');
-  if(transport==='serial'){await Promise.race([sWriter.write(d),new Promise((_,rej)=>setTimeout(()=>rej(new Error('write timed out')),3000))]);return;}
-  for(let i=0;i<d.length;i+=20){const part=d.slice(i,i+20);const w=(txChar.properties.writeWithoutResponse&&txChar.writeValueWithoutResponse)?txChar.writeValueWithoutResponse(part):txChar.writeValue(part);await Promise.race([w,new Promise((_,rej)=>setTimeout(()=>rej(new Error('write timed out')),3000))]);}}
+// Writes go out one at a time: Bluetooth refuses a second write on the characteristic while one is still in flight.
+let wq=Promise.resolve();
+function wSerial(fn){const p=wq.then(fn);wq=p.catch(()=>{});return p;}
+const wTimeout=()=>new Promise((_,rej)=>setTimeout(()=>rej(new Error('write timed out')),3000));
+function writeBytes(d,confirmed){return wSerial(async()=>{
+  if(transport==='serial'){await Promise.race([sWriter.write(d),wTimeout()]);return;}
+  for(let i=0;i<d.length;i+=20){const part=d.slice(i,i+20);
+    const w=confirmed?txChar.writeValueWithResponse(part):(txChar.properties.writeWithoutResponse&&txChar.writeValueWithoutResponse)?txChar.writeValueWithoutResponse(part):txChar.writeValue(part);
+    await Promise.race([w,wTimeout()]);}});}
+async function writeStr(s){await writeBytes(new TextEncoder().encode(s+'\r'),false);}
+// v6.13: an ACK the engine computer never answers can be cut short. After an ACK the adapter listens out its whole timeout
+// (100 ms) for a reply that, from this engine computer, almost never comes, and any character it receives ends that listening
+// ("STOPPED"). The character must not arrive before the ACK is on the bus: the adapter watches for one the whole time it
+// handles a command, so one that arrived first could cancel the ACK. Over Bluetooth the ACK goes as a confirmed write: once
+// the adapter's radio has acknowledged it, the adapter has the whole command (and puts the frame on the bus within a few ms),
+// and the character, sent after that, reaches it a radio interval later at the earliest. Over a cable: 15 ms after the write.
+// What the listening was there for, a packet sent again right after our ACK, the next command hears just as well.
+// CUT.off: why ACKs are not cut short for the rest of this trip (null = they are). See vwCutWatch.
+const CUT={off:null,trip:null,rep:[]};
+const canCut=()=>connected&&!CUT.off&&(transport==='serial'||!!(txChar&&txChar.properties.write&&txChar.writeValueWithResponse));
+async function writeCut(s){
+  await writeBytes(new TextEncoder().encode(s+'\r'),transport!=='serial');
+  if(transport==='serial')await sleep(15);
+}
 let q=Promise.resolve(),stale=0;   // prompts still owed by commands that timed out
-function cmd(c,timeout=2000){
+function cmd(c,timeout=2000,cut=false){
   const run=()=>new Promise(async res=>{
     if(!connected)return res(null);
     // A command that timed out may still be running in the adapter. Wait for its prompt (up to 1.5 s): otherwise its late
     // answer would be taken for this command's, and our characters would cut it short (an ELM327 stops on any input).
     for(const t0=performance.now();stale>0&&connected&&performance.now()-t0<1500;)await sleep(20);
-    stale=0;rxBuf='';pending={res,t:setTimeout(()=>{pending=null;stale++;res(null);},timeout)};
-    try{await writeStr(c);}catch(e){if(pending){clearTimeout(pending.t);pending=null;}log(c+' write failed: '+e.message);res(null);}
+    stale=0;rxBuf='';const mine={res,t:setTimeout(()=>{pending=null;stale++;res(null);},timeout)};pending=mine;
+    try{
+      if(cut&&canCut()){
+        let sent=true;try{await writeCut(c);}catch(e){sent=false;CUT.off='the adapter refused a confirmed write ('+e.message+')';log('VW mode: ACKs wait as before: '+CUT.off);}
+        if(!sent)await writeStr(c);   // the ACK still goes out, the usual way
+        // still listening: one character ends it (a space; at the prompt instead it is only the start of the next line)
+        else if(pending===mine){VW.cut=(VW.cut||0)+1;await writeBytes(new TextEncoder().encode(' '),false);}}
+      else await writeStr(c);
+    }catch(e){if(pending===mine){clearTimeout(mine.t);pending=null;}log(c+' write failed: '+e.message);res(null);}
   });
   const p=q.then(run);q=p.catch(()=>{});return p;
 }
@@ -1270,7 +1298,9 @@ async function poll(){loopsRunning++;try{
   }
 }finally{loopsRunning--;}}
 // A value the ECU hasn't confirmed for a while is dropped instead of repeated.
-function expireStale(){const now=performance.now();for(const k in fresh){const max=['rpm','speed','map','load','maf','torque'].includes(k)?(VWL.live?8000:4000):30000;if(now-fresh[k]>max){delete live[k];delete fresh[k];}}}
+// v6.13: the idle-only readings (injector corrections, idle fuel) last 15 s, so the rows show them while idling and not on
+// into the drive after it.
+function expireStale(){const now=performance.now();for(const k in fresh){const max=['rpm','speed','map','load','maf','torque'].includes(k)?(VWL.live?8000:4000):['inj1','inj2','inj3','inj4','idleQ'].includes(k)?15000:30000;if(now-fresh[k]>max){delete live[k];delete fresh[k];}}}
 
 // =============== fault codes ===============
 function parseDtc(r,mode){const codes=[];for(let l of lines(r)){const L=l.toUpperCase();const i=L.indexOf(mode);if(i<0)continue;let h=L.slice(i+2);if(isCan)h=h.slice(2);
@@ -1349,7 +1379,8 @@ function thermoStep(t,tt,coolant,radT){
 // after ~1 s without one), repeated packets, drops.
 function vwTripStats(t){
   if(!t.vw0||!t.vwS)return null;const d=(k,b)=>Math.max(0,(VW[k]||0)-(b||0));
-  return {ourTests:d('ourTests',t.vw0.our),ecuTests:d('ecuTests',t.vw0.ecu),longestGapS:+((VW.maxGap||0)/1000).toFixed(2),repeats:d('retx',t.vw0.retx),drops:d('drops',t.vw0.drops)};
+  return {ourTests:d('ourTests',t.vw0.our),ecuTests:d('ecuTests',t.vw0.ecu),longestGapS:+((VW.maxGap||0)/1000).toFixed(2),repeats:d('retx',t.vw0.retx),drops:d('drops',t.vw0.drops),
+    groups:d('groups',t.vw0.grp),cut:d('cut',t.vw0.cut),cutOff:CUT.trip===t.id||CUT.trip==null?CUT.off:null};
 }
 let paused=null,pausedAt=null;
 // Engine on → trip runs. Engine off → pause. The engine back, however much later → the same trip (v6.5). It closes with STOP,
@@ -1381,7 +1412,7 @@ function tripAuto(){
       if(stop)rec.stops++;else rec.engineS+=(Date.now()-pausedAt)/1000;
       rec.last=Date.now();if(pendingStart){(rec.starts=rec.starts||[]).push(pendingStart);pendingStart=null;}log('Trip resumed '+rec.id+(stop?'':' (the engine never stopped)'));renderTripState(true);}
     else{rec=newTrip(demo);if(pendingStart&&Date.now()-pendingStart.at<60000){rec.starts=[pendingStart];}pendingStart=null;
-      rec.vw0={our:VW.ourTests||0,ecu:VW.ecuTests||0,retx:VW.retx||0,drops:VW.drops||0};VW.maxGap=0;
+      rec.vw0={our:VW.ourTests||0,ecu:VW.ecuTests||0,retx:VW.retx||0,drops:VW.drops||0,grp:VW.groups||0,cut:VW.cut||0};VW.maxGap=0;
       log('Trip started '+rec.id);renderTripState(true);}
   }else if(!engineOn&&rec){
     const t=rec;rec=null;paused=t;pausedAt=Date.now();flushChunk(t);saveTripLog(t);log('Trip paused, engine off');renderTripState(true);
@@ -1426,17 +1457,17 @@ function sampleTrip(now){
   if(rec.warm80==null&&(live.coolant??0)>=80)rec.warm80=Math.round(rec.engineS);
   const r=v=>v==null||!isFinite(v)?null:Math.round(v*100)/100;
   const g=gps.at&&performance.now()-gps.at<5000?gps:{};
-  rec.buf.push([Math.round((now-rec.start)/100)/10].concat(FIELDS.map(f=>r(live[f])),[g.lat??null,g.lon??null,r(g.alt),r(g.speed),r(g.heading),r(motion.x),r(motion.y),r(motion.z)]));
+  rec.buf.push([Math.round((now-rec.start)/100)/10].concat(FIELDS.map(f=>r(live[f])),[g.lat??null,g.lon??null,r(g.alt),r(g.speed),r(g.heading),r(motion.x),r(motion.y),r(motion.z)],ENG.map(f=>r(live[f]))));
   rec.n++;if(rec.n%5===0)rec.spark.push([Math.round(sp??0),Math.round(rpm)]);
   if(rec.buf.length>=CHUNK)flushChunk(rec);
 }
 function flushChunk(t){t=t||rec;if(!t)return Promise.resolve();if(t.demo){t.buf=[];return Promise.resolve();}
   const rows=t.buf;t.buf=[];const save=()=>put('trips',{...summary(t),open:true});
   return rows.length?put('chunks',{trip:t.id,i:t.chunk++,rows}).then(save):save();}
-const KEEP=['vwS','radWarm','thermoOpen','dpf','starts','minVolt','lugS','km','fuel','idleS','hotS','engineS','stops','maxRpm','maxBoost','maxSpeed','maxCoolant','warm80','coolStart','chunk','n','spark','start','id'];
+const KEEP=['vwS','radWarm','thermoOpen','dpf','starts','minVolt','lugS','km','fuel','idleS','hotS','engineS','stops','maxRpm','maxBoost','maxSpeed','maxCoolant','warm80','coolStart','chunk','n','spark','start','id','eng'];
 function summary(t){return {id:t.id,start:t.start,end:t.last||Date.now(),durationS:Math.round(((t.last||Date.now())-t.start)/1000),engineS:Math.round(t.engineS||0),stops:t.stops||0,km:+t.km.toFixed(2),fuelL:+t.fuel.toFixed(3),avgL100:t.km>0.5?+(t.fuel/t.km*100).toFixed(2):null,
   samples:t.n,idleS:Math.round(t.idleS),hotS:Math.round(t.hotS),maxRpm:Math.round(t.maxRpm),maxBoost:+t.maxBoost.toFixed(2),maxSpeed:Math.round(t.maxSpeed),coolantStart:t.coolStart!=null?Math.round(t.coolStart*10)/10:null,maxCoolant:Math.round(t.maxCoolant*10)/10,warmTo80S:t.warm80,
-  outsideC:weather.t,minVolt:t.minVolt??null,starts:t.starts||[],restV:coldStart(t)?.restV??null,crankV:coldStart(t)?.crankV??null,lugS:Math.round(t.lugS||0),radWarm:t.radWarm??null,thermoOpenC:t.thermoOpen??null,vw:vwTripStats(t),dpf:t.dpf??null,calib:(t.vwS||0)>(t.engineS||0)/2?1:calib,src:(t.vwS||0)>(t.engineS||0)/2?'vw':'obd',fields:['t'].concat(FIELDS,EXTRA),supported:[...supported],spark:t.spark,demo:t.demo,state:Object.fromEntries(KEEP.map(k=>[k,t[k]]))};}
+  outsideC:weather.t,minVolt:t.minVolt??null,starts:t.starts||[],restV:coldStart(t)?.restV??null,crankV:coldStart(t)?.crankV??null,lugS:Math.round(t.lugS||0),radWarm:t.radWarm??null,thermoOpenC:t.thermoOpen??null,vw:vwTripStats(t),eng:engSummary(t.eng),dpf:t.dpf??null,calib:(t.vwS||0)>(t.engineS||0)/2?1:calib,src:(t.vwS||0)>(t.engineS||0)/2?'vw':'obd',fields:['t'].concat(FIELDS,EXTRA,ENG),supported:[...supported],spark:t.spark,demo:t.demo,state:Object.fromEntries(KEEP.map(k=>[k,t[k]]))};}
 const demoTrips=[];
 function saveTripLog(t){try{
   let vw='';
@@ -1515,7 +1546,7 @@ async function syncTrip(t){
 async function joinTrips(aId,bId){
   const all=await getAll('trips'),A=all.find(x=>x.id===aId),B=all.find(x=>x.id===bId);
   if(!idb||!A||!B||A.open||B.open||A.demo||B.demo||B.start<=A.start)return false;
-  const FA=A.fields||['t'].concat(FIELDS,EXTRA),FB=B.fields||FA,map=FA.map(k=>FB.indexOf(k)),off=(B.start-A.start)/1000;
+  const FA=A.fields||['t'].concat(FIELDS,EXTRA),FB=B.fields||FA,FM=FA.concat(FB.filter(k=>!FA.includes(k))),map=FM.map(k=>FB.indexOf(k)),off=(B.start-A.start)/1000;
   const byI=(x,y)=>x.i-y.i,chA=(await getAll('chunks',IDBKeyRange.bound([aId,0],[aId,1e9]))).sort(byI),chB=(await getAll('chunks',IDBKeyRange.bound([bId,0],[bId,1e9]))).sort(byI);
   let i=chA.reduce((m,c)=>Math.max(m,c.i+1),0);
   const moved=chB.map(c=>({trip:aId,i:i++,rows:c.rows.map(r=>map.map((j,k)=>k===0?Math.round((r[j]+off)*10)/10:j<0?null:r[j]))}));
@@ -1527,12 +1558,17 @@ async function joinTrips(aId,bId){
     warmTo80S:A.warmTo80S??(B.warmTo80S!=null?n(A.engineS)+B.warmTo80S:null),outsideC:B.outsideC??A.outsideC,minVolt:lo(A.minVolt,B.minVolt),
     starts:(A.starts||[]).concat(B.starts||[]),radWarm:hi(A.radWarm,B.radWarm),dpf:B.dpf??A.dpf,
     vw:A.vw||B.vw?{ourTests:n(A.vw?.ourTests)+n(B.vw?.ourTests),ecuTests:n(A.vw?.ecuTests)+n(B.vw?.ecuTests),longestGapS:hi(A.vw?.longestGapS,B.vw?.longestGapS),
-      repeats:n(A.vw?.repeats)+n(B.vw?.repeats),drops:n(A.vw?.drops)+n(B.vw?.drops)}:null,
+      repeats:n(A.vw?.repeats)+n(B.vw?.repeats),drops:n(A.vw?.drops)+n(B.vw?.drops),groups:n(A.vw?.groups)+n(B.vw?.groups),cut:n(A.vw?.cut)+n(B.vw?.cut),cutOff:B.vw?.cutOff??A.vw?.cutOff??null}:null,
     supported:[...new Set([...(A.supported||[]),...(B.supported||[])])],spark:(A.spark||[]).concat(B.spark||[]),
-    joined:(A.joined||[]).concat(bId,B.joined||[]),ghJoin:(A.ghJoin||[]).concat(bId,B.ghJoin||[]),synced:false};
+    joined:(A.joined||[]).concat(bId,B.joined||[]),ghJoin:(A.ghJoin||[]).concat(bId,B.ghJoin||[]),synced:false,fields:FM};
   M.avgL100=M.km>0.5?+(M.fuelL/M.km*100).toFixed(2):null;
   M.state={...sA,vwS:n(sA.vwS)+n(sB.vwS),km:M.km,fuel:M.fuelL,idleS:M.idleS,hotS:M.hotS,engineS:M.engineS,stops:M.stops,lugS:M.lugS,maxRpm:M.maxRpm,
     maxBoost:M.maxBoost,maxSpeed:M.maxSpeed,maxCoolant:M.maxCoolant,minVolt:M.minVolt,starts:M.starts,spark:M.spark,radWarm:M.radWarm,dpf:M.dpf,warm80:M.warmTo80S,chunk:i,n:M.samples};
+  if(sA.eng||sB.eng){const ea=sA.eng||{},eb=sB.eng||{},e={};
+    for(const k of ['inj','q','st'])if(ea[k]||eb[k])e[k]=(ea[k]||[]).concat(eb[k]||[]).slice(-300);
+    for(const k of ['g70','g73'])if(eb[k]||ea[k])e[k]=eb[k]||ea[k];
+    M.state.eng=e;M.eng=engSummary(e);}
+  else M.eng=B.eng??A.eng??null;
   if(sA.vwS!=null||sB.vwS!=null){M.src=M.state.vwS>M.engineS/2?'vw':'obd';M.calib=M.src==='vw'?1:A.calib;}
   M.restV=coldStart(M)?.restV??null;M.crankV=coldStart(M)?.crankV??null;
   Object.assign(M,tripMetrics(M,chA.flatMap(c=>c.rows).concat(moved.flatMap(c=>c.rows))));
@@ -2253,21 +2289,25 @@ const VW=window.__vwrun={busy:false,tx:0x740,rx:0x300,seq:0,rseq:null,log:[],ret
 function vlog(s){window.__vwlog=VW.log;VW.log.push((performance.now()/1000).toFixed(2)+'  '+s);if(VW.log.length>30000)VW.log.splice(0,5000);}
 function vstep(s,ok){VW.steps.push((ok===false?'✗ ':ok?'✓ ':'· ')+s);vlog('== '+s);$('vwSteps').textContent=VW.steps.join('\n');log('VW lab: '+s);}
 function vframes(r){const fr=[];for(const l of lines(r)){const L=l.toUpperCase();if(!/^[0-9A-F]{5,}$/.test(L))continue;const b=[];for(let j=3;j+1<L.length;j+=2)b.push(parseInt(L.slice(j,j+2),16));fr.push({id:parseInt(L.slice(0,3),16),b});}return fr;}
-async function vsend(hex,count,timeout=1500){
-  const t0=performance.now();const r=await cmd(hex+(count?count.toString(16).toUpperCase():''),timeout);const ms=Math.round(performance.now()-t0);
-  vlog(`> ${hex}${count?' ['+count+']':''}   < ${clean(r)}   ${ms} ms`);VW.lastTx=performance.now();const fr=vframes(r);linkNote(hex,fr,ms);return {r,fr,ms};}
+async function vsend(hex,count,timeout=1500,cut=false){
+  const t0=performance.now();const r=await cmd(hex+(count?count.toString(16).toUpperCase():''),timeout,cut);const ms=Math.round(performance.now()-t0);
+  vlog(`> ${hex}${count?' ['+count+']':''}   < ${clean(r)}   ${ms} ms`);VW.lastTx=performance.now();const fr=vframes(r);linkNote(hex,fr,ms,r);return {r,fr,ms};}
 // v6.11: the link's speed, a line in the app's log about once a minute while VW mode reads. The engine computer answers a
 // channel test (A3) at once, so its round trip is almost all phone <-> adapter; an ACK (Bx) also waits out the adapter's own
 // timeout. ACKs that arrive late are what make the engine computer drop the channel. After two minutes with no exchanges
 // (the engine off, no session) the count starts over instead of reporting on the gap.
-const LINK={at:0,a3:[],ack:[]};
-function linkNote(hex,fr,ms){
-  const now=Date.now();if(now-LINK.at>120000){LINK.at=now;LINK.a3=[];LINK.ack=[];}
-  if(hex==='A3'&&fr.some(x=>x.b[0]===0xA1))LINK.a3.push(ms);else if(/^B[0-9A-F]$/.test(hex))LINK.ack.push(ms);
+// v6.13: the line also counts the measuring blocks read (how fast the gauges can move) and the ACKs cut short.
+const LINK={at:0,a3:[],ack:[],gr:0,cut:0};
+function linkNote(hex,fr,ms,r){
+  const now=Date.now();if(now-LINK.at>120000){LINK.at=now;LINK.a3=[];LINK.ack=[];LINK.gr=0;LINK.cut=0;}
+  if(hex==='A3'&&fr.some(x=>x.b[0]===0xA1))LINK.a3.push(ms);
+  else if(/^B[0-9A-F]$/.test(hex)){LINK.ack.push(ms);if(/STOPPED/.test(r||''))LINK.cut++;}
+  else if(/^[0-3][0-9A-F]000221[0-9A-F]{2}$/.test(hex))LINK.gr++;
   if(now-LINK.at<60000)return;
-  const a=LINK.a3.slice().sort((x,y)=>x-y),k=LINK.ack,pc=(l,v)=>l.length?Math.round(l.filter(x=>x>v).length/l.length*100):0;
-  if(a.length||k.length)log(`Link, last ${Math.round((now-LINK.at)/1000)} s: ${a.length} channel tests, median ${a.length?a[a.length>>1]:'–'} ms, ${pc(a,100)}% over 100 ms; ${k.length} ACKs, ${pc(k,250)}% over 250 ms; slowest ${Math.max(0,...a,...k)} ms`);
-  LINK.at=now;LINK.a3=[];LINK.ack=[];}
+  const a=LINK.a3.slice().sort((x,y)=>x-y),k=LINK.ack,pc=(l,v)=>l.length?Math.round(l.filter(x=>x>v).length/l.length*100):0,sec=(now-LINK.at)/1000;
+  if(a.length||k.length)log(`Link, last ${Math.round(sec)} s: ${a.length} channel tests, median ${a.length?a[a.length>>1]:'–'} ms, ${pc(a,100)}% over 100 ms; ${k.length} ACKs, ${pc(k,250)}% over 250 ms; slowest ${Math.max(0,...a,...k)} ms; `+
+    `${LINK.gr} groups, ${(LINK.gr/sec).toFixed(1)}/s; `+(CUT.off?'ACKs not cut short: '+CUT.off:`${LINK.cut} of ${k.length} ACKs cut short`));
+  LINK.at=now;LINK.a3=[];LINK.ack=[];LINK.gr=0;LINK.cut=0;}
 async function vat(c,t=1500){const r=await cmd(c,t);vlog(c+' → '+clean(r));return clean(r);}
 // Open the channel to the engine ECU.
 async function vOpen(maxTries=1e9){
@@ -2355,9 +2395,9 @@ const TP_KEEPALIVE_MS=450, TP_KEEPALIVE_SLOW_MS=300;   // vag-blocks: every 500 
 // The packet the ECU sends again when our ACK didn't reach it: its last packet (op 1), with the sequence we already acknowledged.
 const repeatOf=fr=>fr.find(x=>x.id===VW.rx&&x.b.length>1&&(x.b[0]>>4)===1&&VW.rseq!=null&&(x.b[0]&15)===((VW.rseq+15)&15));
 // Send one frame and listen. The ECU's own tests (A3) and disconnects (A8) are taken out of the reply and reported.
-async function vx(hex,count,timeout){
+async function vx(hex,count,timeout,cut=false){
   if(hex==='A3'){const now=performance.now();if(VW.open&&VW.lastTest)VW.maxGap=Math.max(VW.maxGap||0,now-VW.lastTest);VW.lastTest=now;}
-  const res=await vsend(hex,count,timeout);const fr=[];let tested=false;
+  const res=await vsend(hex,count,timeout,cut);const fr=[];let tested=false;
   for(const x of res.fr){
     if(x.id===VW.rx&&x.b[0]===0xA3){tested=true;continue;}
     if(x.id===VW.rx&&x.b[0]===0xA8){VW.dead=true;VW.open=false;}
@@ -2380,7 +2420,7 @@ async function vKeep(force,slow){
   let ok=r.fr.some(x=>x.id===VW.rx&&x.b[0]===0xA1);
   if(r.tested){await vAnswer(1);ok=true;}   // it tested us at the same moment: it's there
   const rp=repeatOf(r.fr);
-  if(rp){ok=true;VW.retx++;vlog('(the ECU sent its last packet again: our ACK did not reach it. Acknowledging again)');await vx('B'+((rp.b[0]+1)&15).toString(16).toUpperCase(),0,2000);}
+  if(rp){ok=true;VW.retx++;VW.lostAck=(VW.lostAck||0)+1;vlog('(the ECU sent its last packet again: our ACK did not reach it. Acknowledging again)');await vx('B'+((rp.b[0]+1)&15).toString(16).toUpperCase(),0,2000);}
   if(!ok&&!VW.dead)vlog('(no answer to our channel test)');
   return ok&&!VW.dead;
 }
@@ -2414,7 +2454,7 @@ async function vreq(pl,nFrames=1){
       if(need==null&&data.length>=2)need=((data[0]&0x0F)<<8)|data[1];   // the high nibble carries flags (0x80 on "busy")
       if(op===0||op===1)ack=(sq+1)&15;
       if(op===1||op===3)done=true;}
-    if(reack!=null&&!got){vlog('(the ECU sent a packet again: our ACK did not reach it. Acknowledging again)');
+    if(reack!=null&&!got){VW.lostAck=(VW.lostAck||0)+1;vlog('(the ECU sent a packet again: our ACK did not reach it. Acknowledging again)');
       r=await vx('B'+hx(reack),0,2000);fr=r.fr;tested=tested||r.tested;continue;}
     if(reack!=null)vlog('(a packet sent again crossed our ACK: ignored)');
     // Packets still to come: whole 7-byte packets, the 2 length bytes included.
@@ -2431,13 +2471,13 @@ async function vreq(pl,nFrames=1){
         await vsend('ATSTFF',0,1500);r=await vx(ack!=null?'B'+hx(ack):'A3',ack!=null?1:2,3000);await vsend('ATST19',0,1500);
         fr=r.fr;tested=tested||r.tested;quiet=0;gap=false;continue;}
       // ACK first (the ECU allows 100 ms for it), then answer a test it sent meanwhile.
-      // (Count 1: the window ends the moment anything comes; when nothing does, it's the same 100 ms wait as before.)
-      if(ack!=null){r=await vx('B'+hx(ack),1,2000);tested=tested||r.tested;
+      // (Count 1: the window ends the moment anything comes. v6.13: when nothing does, the wait is cut short; see writeCut.)
+      if(ack!=null){r=await vx('B'+hx(ack),1,2000,true);tested=tested||r.tested;
         // The last packet again, right after our ACK: usually it crossed the ACK (the ECU then takes it; 2 of 2 in the logs),
         // but a lost ACK looks the same. Listen once more: a second repeat means it never got the ACK, so send it again.
         if(repeatOf(r.fr)){VW.retx++;vlog('(the ECU sent its last packet again right after our ACK: listening)');
           const c=await vx('A3',2,2000);tested=tested||c.tested;
-          if(repeatOf(c.fr)){vlog('(sent again: our ACK did not reach it. Acknowledging again)');await vx('B'+hx(ack),0,2000);}}}
+          if(repeatOf(c.fr)){VW.lostAck=(VW.lostAck||0)+1;vlog('(sent again: our ACK did not reach it. Acknowledging again)');await vx('B'+hx(ack),0,2000);}}}
       if(tested&&!VW.dead)await vAnswer(1);
       return msg;}
     if(done){   // the last packet is in but packets before it were lost: acknowledge, so the channel lives, and give up
@@ -2474,8 +2514,43 @@ async function vGroup(g){
 // Group map from scans of this car (EDC16 03G906021QJ):
 // 15 rpm·torque·fuel l/h · 6 speed · 11 rpm·boost wanted·boost actual·N75 · 3 rpm·air wanted·air actual
 // 7 fuel temp·–·intake air·coolant · 12 …·battery·coolant · 10 air·atmospheric·boost·pedal
-// 68 DPF load · 75 temp before turbo · 62 coolant engine·radiator (thermostat)
-const VW_SEQ=[15,6,11,6,3,6,'S'], VW_SLOW=[7,12,10,'V',68,75,62,'V'];
+// 68 DPF load · 75 temp before turbo · 62 radiator (thermostat; its first value is not the engine coolant)
+// v6.13: 13 injector idle corrections, cylinders 1–4 (mg/stroke) · 1 rpm·idle fuel quantity·–·coolant
+// 4 rpm·injection start·injection duration·torsion (timing belt)·…·coolant · 8 rpm·torque requested·limit by rpm·limit by air (smoke)
+// 70 DPF regeneration status and counters · 73 fuel since the last regeneration and more (two of its values aren't decoded yet,
+// so their raw bytes are kept)
+// v6.13: rpm and boost are the gauges that move fastest, and group 11 carries both: it gets every other slot (rpm also
+// comes with 15 and 3). Speed every fifth slot, torque, fuel rate and air every tenth. The tenth slot reads one of the
+// slower values in turn; at idle every other one goes to the idle-only groups (injector corrections and idle fuel only mean
+// something there), and every 5 minutes one goes to the DPF regeneration counters.
+const VW_SEQ=[11,15,11,6,11,3,11,6,11,'S'], VW_SLOW=[7,12,10,'V',68,75,62,'V',4,8], VW_IDLE=[13,1], VW_EVERY5=[70,73];
+const idleNow=()=>live.rpm!=null&&live.rpm>500&&live.rpm<1100&&(live.speed??0)<1&&!gpsMoving();
+function nextSlow(sl){const now=performance.now();
+  for(const g of VW_EVERY5)if(now-sl.at[g]>=300000){sl.at[g]=now;return g;}
+  if(idleNow()&&(sl.turn=!sl.turn))return VW_IDLE[sl.idle++%VW_IDLE.length];
+  return VW_SLOW[sl.i++%VW_SLOW.length];}
+// Readings for the engine's long-term picture, kept with the trip: at idle the injector corrections, idle fuel, injection start
+// and torsion, and the latest DPF regeneration blocks (raw bytes and decoded). The trip's summary carries their medians.
+function engNote(k,v){const t=rec||paused;if(!t)return;const e=t.eng=t.eng||{};
+  if(k==='g70'||k==='g73'){e[k]=v;return;}
+  (e[k]=e[k]||[]).push(v);if(e[k].length>300)e[k].splice(0,e[k].length-300);}
+function engSummary(e){if(!e)return null;
+  const med=a=>{const v=a.filter(x=>typeof x==='number'&&isFinite(x)).sort((x,y)=>x-y);return v.length?Math.round(v[v.length>>1]*100)/100:null;},o={};
+  if(e.inj&&e.inj.length){o.injIdle=[0,1,2,3].map(i=>med(e.inj.map(r=>r[i])));o.injN=e.inj.length;o.injCoolant=med(e.inj.map(r=>r[4]));}
+  if(e.q&&e.q.length){o.idleQ=med(e.q.map(r=>r[0]));o.idleQN=e.q.length;}
+  if(e.st&&e.st.length){o.injStart=med(e.st.map(r=>r[0]));o.torsion=med(e.st.map(r=>r[1]));o.stN=e.st.length;}
+  if(e.g70)o.g70=e.g70;if(e.g73)o.g73=e.g73;
+  return Object.keys(o).length?o:null;}
+const ENG=['inj1','inj2','inj3','inj4','idleQ','injStart','injDur','torsion','tqReq','tqLimRpm','tqLimAir'];
+// v6.13: ACKs cut short (see writeCut) stop for the rest of the trip at the first sign one went missing: the engine
+// computer sending a packet again that our ACK should have settled (rare in the drive logs before this: about once in four
+// hours of reading). As a backstop, 3 packets sent again within 30 s for any reason (those logs never had more than 2 in a
+// minute, all ACKs crossing on the way), or one in the 5 s before a drop.
+function vwCutLost(n){if(CUT.off||!n)return;CUT.off='the engine computer missed an ACK';log('VW mode: ACKs wait as before for the rest of this trip: '+CUT.off);}
+function vwCutWatch(n){if(CUT.off||!n)return;const now=performance.now();CUT.rep=CUT.rep.filter(t=>now-t<30000);for(let i=0;i<n;i++)CUT.rep.push(now);
+  if(CUT.rep.length>=3){CUT.off='the engine computer sent 3 packets again within 30 s';log('VW mode: ACKs wait as before for the rest of this trip: '+CUT.off);}}
+function vwCutDrop(){if(CUT.off||!(VW.cut>0))return;const now=performance.now();
+  if(CUT.rep.some(t=>now-t<5000)){CUT.off='a drop right after the engine computer sent a packet again';log('VW mode: ACKs wait as before for the rest of this trip: '+CUT.off);}}
 const MAX_TQ=250;   // BLS: 250 Nm
 function vwApply(g,raw){
   const N=i=>{const t=raw[i];if(!t)return null;const f=VWF[t[0]];if(!f)return null;const v=f(t[1],t[2])[0];return typeof v==='number'&&isFinite(v)?v:null;};
@@ -2491,6 +2566,11 @@ function vwApply(g,raw){
   else if(g===68){S('dpf',N(0));}
   else if(g===75){S('egt',N(0));}
   else if(g===62){S('radT',N(1));}
+  else if(g===13){const v=[0,1,2,3].map(N);if(v.every(x=>x!=null)){v.forEach((x,i)=>setLive('inj'+(i+1),x));if(idleNow())engNote('inj',v.concat(live.coolant??null));}}
+  else if(g===1){const q=N(1);S('idleQ',q);S('coolant',N(3));if(q!=null&&idleNow())engNote('q',[q,live.coolant??null]);}
+  else if(g===4){const a=N(1),tz=N(3);S('injStart',a);S('injDur',N(2));S('torsion',tz);S('coolant',N(7));if(a!=null&&tz!=null&&idleNow())engNote('st',[a,tz]);}
+  else if(g===8){S('tqReq',N(1));S('tqLimRpm',N(2));S('tqLimAir',N(3));}
+  else if(g===70||g===73)engNote('g'+g,{at:Date.now(),raw:raw.slice(0,4),dec:raw.slice(0,4).map(vdec)});
 }
 // Engine running (or it may be): open the channel. 'off' = ignition off or engine stopped, 'fail' = it wouldn't open.
 // v5.9: a refused first try goes through the K-line before the next one. After a drop this engine computer refuses straight
@@ -2594,18 +2674,24 @@ async function vwLost(gen,dead){
 }
 async function vwPoll(){loopsRunning++;try{
   const gen=++pollGen;VWL.live=true;VWL.used=true;obdLive=false;waitStart=false;   // running: no start left to catch
-  let k=0,s=0,miss=0,slow=false;
-  const lost=async()=>{const dead=VW.dead;VW.dead=false;miss=0;return vwLost(gen,dead);};
+  let k=0,miss=0,slow=false;const sl={i:0,idle:0,turn:false,at:{70:performance.now()-270000,73:performance.now()-265000}};   // the DPF counters: 30 s in, then every 5 minutes
+  // ACKs cut short: tried afresh on every trip
+  const tid=(rec||paused)?.id??null;if(CUT.trip!==tid){CUT.trip=tid;CUT.off=null;CUT.rep=[];}
+  if(!CUT.off&&!canCut()){CUT.off='the adapter offers no confirmed writes';log('VW mode: ACKs wait as before: '+CUT.off);}
+  const lost=async()=>{vwCutDrop();const dead=VW.dead;VW.dead=false;miss=0;return vwLost(gen,dead);};   // (a lost ACK found by a channel test is caught below)
   while(connected&&!demo&&gen===pollGen){
-    let g=VW_SEQ[k++%VW_SEQ.length];if(g==='S')g=VW_SLOW[s++%VW_SLOW.length];
-    const t0=performance.now();
+    let g=VW_SEQ[k++%VW_SEQ.length];if(g==='S')g=nextSlow(sl);
+    const t0=performance.now(),rx0=VW.retx||0,la0=VW.lostAck||0;
     if(!(await vKeep(false,slow))){if(gen!==pollGen)return;if(VW.dead||++miss>=2){if(!(await lost()))return;continue;}}
     if(gen!==pollGen)return;
     const tg=performance.now();
     if(g==='V')await readVoltage();
     else{const r=await vGroup(g);if(gen!==pollGen)return;
-      if(r.raw){miss=0;vwApply(g,r.raw);}
+      if((VW.lostAck||0)>la0)vwCutLost((VW.lostAck||0)-la0);
+      if(r.raw){miss=0;VW.groups=(VW.groups||0)+1;vwApply(g,r.raw);}
       else if(VW.dead||r.err==='no answer'){if(VW.dead||++miss>=2){if(!(await lost()))return;continue;}}}
+    if((VW.lostAck||0)>la0)vwCutLost((VW.lostAck||0)-la0);
+    if((VW.retx||0)>rx0)vwCutWatch((VW.retx||0)-rx0);
     slow=performance.now()-tg>300;   // a slow exchange: Bluetooth is having a moment, so the next channel test comes sooner
     reqMs=reqMs*0.9+(performance.now()-t0)*0.1;
     expireStale();tick();

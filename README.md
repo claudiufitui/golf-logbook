@@ -4,7 +4,7 @@ Live engine data and trip logging for a 2008 VW Golf 5 1.9 TDI (BLS), through a 
 
 - Home: a START/STOP button, as in a car. START connects to the adapter and follows the start step by step (battery at rest, key halfway, start); STOP ends the trip and lets the adapter go. Below it, the latest trip.
 - Drive: an instrument cluster with the revs (their limit rises as the coolant warms), speed and gear, coolant, boost and consumption.
-- VW mode: reads the engine computer directly in VW's own protocol (TP 2.0 over CAN), read-only.
+- VW mode: reads the engine computer directly in VW's own protocol (TP 2.0 over CAN), read-only. Rpm and boost come first; injector corrections, torque limits and the DPF's regeneration data are kept with each trip for the engine's long-term picture.
 - Trips: every trip is stored on the phone (IndexedDB), can be exported as CSV and can be sent to a GitHub repository.
 - Car: VIN, readiness monitors, fault codes (read-only, never cleared), supported sensors, adapter log.
 
