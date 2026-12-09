@@ -301,7 +301,11 @@ body.drive-full .tabbar{display:none!important}
 .cluster.c-hot .cool .fill,.cluster.c-hot .cool .ml,.cluster.c-hot .cool .mv,.cluster .dino.s-hot svg{animation:alarm 1s steps(2,jump-none) infinite}
 @keyframes alarm{50%{opacity:.25}}
 .cluster .pz.go{animation:pz 1.2s ease-in-out 1}
-.tach>.pz{inset:0;border-radius:50%}.cool .dial>.pz{inset:-8% -4% -14%;border-radius:22px}
+.tach>.pz{inset:0;border-radius:50%}
+/* v6.15: the coolant dial's pulse follows its arc (a ring 3 px out from the track and a soft glow), as the rev dial's
+   follows its circle; it was a rounded box around the whole dial */
+.cool .dial svg{overflow:visible}.cool .halo{opacity:0;pointer-events:none}.cool .halo path{fill:none;stroke:var(--ice);stroke-linecap:round}
+.cool .halo .hr{stroke-width:15}.cool .halo .hg{stroke-width:26;opacity:.55;filter:url(#cGlow)}.cool .halo.go{animation:pz 1.2s ease-in-out 1}
 @media (orientation:portrait){.cluster .foot.r::before{content:"· ";color:#4d5a66}}
 @media (prefers-reduced-motion:reduce){.cluster *{transition:none!important}.tach .chev{animation:none!important}}
 body.drive-full .top{display:none!important}
@@ -414,6 +418,13 @@ body.drive-full .cluster{height:100dvh;border-radius:0;padding:max(10px,env(safe
 .idles li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--hair)}
 .idles li:first-child{border-top:0}
 .tv-sub{margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+.eng .inj{margin:2px 0 12px}.eng .ir{display:grid;grid-template-columns:46px minmax(0,1fr) 50px;align-items:center;gap:10px;padding:4px 0;font:500 12.5px/1.2 var(--mono)}
+.eng .ic{color:var(--muted)}.eng .iv{text-align:right}
+.eng .ib{position:relative;height:8px;border-radius:4px;background:color-mix(in srgb,var(--fg) 9%,transparent)}
+.eng .ib::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
+.eng .ib i{position:absolute;top:0;bottom:0;min-width:2px;border-radius:4px;background:var(--accent)}
+.eng-l{list-style:none;margin:0;padding:0}.eng-l li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-top:1px solid var(--hair)}
+.eng-l .k{font-size:13.5px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--fg);white-space:normal}.eng-l .v{font:600 13px/1.3 var(--mono);text-align:right}.eng-l .n{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.4}
 /* The lab, folded into one */
 details.sub{border-top:1px solid var(--hair)}
 details.sub>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;cursor:pointer}
@@ -461,7 +472,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.14</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.15</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -572,8 +583,8 @@ details.sub>.inner{padding:0 0 14px}
           <span class="pz" id="pzRpm" aria-hidden="true"></span>
         </div>
         <div class="mini cool" id="tCool">
-          <div class="dial"><svg viewBox="0 0 200 120" aria-hidden="true"><path class="trk" d="M20 104 A80 80 0 0 1 180 104"/><path class="fill" id="cArc" d="M20 104 A80 80 0 0 1 180 104" style="stroke-dashoffset:251.3"/><line class="mk" x1="100" y1="13" x2="100" y2="5"/><line class="mk hi" x1="145.5" y1="25.19" x2="149.5" y2="18.26"/><line class="mk" x1="184.07" y1="69.18" x2="191.46" y2="66.11"/></svg>
-            <div class="dino" id="dinoDrive" aria-hidden="true"></div><span class="pz" id="pzCool" aria-hidden="true"></span></div>
+          <div class="dial"><svg viewBox="0 0 200 120" aria-hidden="true"><defs><filter id="cGlow" filterUnits="userSpaceOnUse" x="-30" y="-30" width="260" height="180"><feGaussianBlur stdDeviation="6"/></filter></defs><g class="halo" id="pzCool"><path class="hg" d="M20 104 A80 80 0 0 1 180 104"/><path class="hr" d="M20 104 A80 80 0 0 1 180 104"/></g><path class="trk" d="M20 104 A80 80 0 0 1 180 104"/><path class="fill" id="cArc" d="M20 104 A80 80 0 0 1 180 104" style="stroke-dashoffset:251.3"/><line class="mk" x1="100" y1="13" x2="100" y2="5"/><line class="mk hi" x1="145.5" y1="25.19" x2="149.5" y2="18.26"/><line class="mk" x1="184.07" y1="69.18" x2="191.46" y2="66.11"/></svg>
+            <div class="dino" id="dinoDrive" aria-hidden="true"></div></div>
           <div class="mv"><span id="cNum">–</span><small>°C</small></div>
           <div class="ml" id="cTag">Coolant</div>
         </div>
@@ -1419,7 +1430,7 @@ function tripAuto(){
       // A pause that was only the app losing the adapter (a reconnect) is engine time.
       const stop=!!pendingStart||(VWL.offAt||0)>=pausedAt-10000||Date.now()-pausedAt>60000;
       if(stop)rec.stops++;else rec.engineS+=(Date.now()-pausedAt)/1000;
-      rec.last=Date.now();if(pendingStart){(rec.starts=rec.starts||[]).push(pendingStart);pendingStart=null;}log('Trip resumed '+rec.id+(stop?'':' (the engine never stopped)'));renderTripState(true);}
+      rec.last=Date.now();rec.resumedAt=Date.now();if(pendingStart){(rec.starts=rec.starts||[]).push(pendingStart);pendingStart=null;}log('Trip resumed '+rec.id+(stop?'':' (the engine never stopped)'));renderTripState(true);}
     else{rec=newTrip(demo);if(pendingStart&&Date.now()-pendingStart.at<60000){rec.starts=[pendingStart];}pendingStart=null;
       rec.vw0={our:VW.ourTests||0,ecu:VW.ecuTests||0,retx:VW.retx||0,drops:VW.drops||0,grp:VW.groups||0,cut:VW.cut||0};VW.maxGap=0;
       log('Trip started '+rec.id);renderTripState(true);}
@@ -1491,11 +1502,12 @@ function saveTripLog(t){try{
       (VW.dropLogs||[]).filter(d=>d.at>=t.start).map(d=>`\n\n--- VW before ${d.off?'the channel closed (engine off)':'the drop'} at ${new Date(d.at).toTimeString().slice(0,8)} ---\n`+d.lines.join('\n')).join('')+
       '\n\n--- VW ---\n'+VW.log.slice(-1500).join('\n');}
   const txt=logLines.slice(-1500).join('\n')+vw;
-  store('golf-log-'+t.id,txt.slice(-400000));
+  store('golf-log-'+t.id,txt.slice(-400000));t.logAt=Date.now();
   // keep only the 3 newest
   const ks=Object.keys(localStorage).filter(k=>k.startsWith('golf-log-')).sort();ks.slice(0,-3).forEach(k=>localStorage.removeItem(k));}catch(e){}}
 async function closeTrip(t){
-  if(!t)return;if(!t.demo&&recall('golf-log-'+t.id)==null)saveTripLog(t);await flushChunk(t);const s=summary(t);s.open=false;
+  // the log as the trip ends; v6.15: also when a pause saved it and the trip went on (it kept only the first part)
+  if(!t)return;if(!t.demo&&(recall('golf-log-'+t.id)==null||(t.resumedAt&&t.resumedAt>(t.logAt||0))))saveTripLog(t);await flushChunk(t);const s=summary(t);s.open=false;
   if(!t.demo){try{Object.assign(s,tripMetrics(s,await tripRows(t.id)));}catch(e){log('Trip numbers: '+e.message);}}
   if(t.demo)demoTrips.unshift(s);else await put('trips',s);
   log(`Trip closed: ${s.km} km`);renderTrips();renderHome();
@@ -1732,8 +1744,42 @@ function shiftAdvice(now,v,r,ld,lim){
 // v6: 2500 from the start, not 2000 under 40 °C. Capping both revs and boost left boost as the only way to pick up speed
 // on a cold engine (merging at ~1650 rpm and 0.6 bar); a gear lower at up to 2500 rpm with a lighter foot is gentler, and oil
 // pressure rises with revs. VW's manuals give no figure: drive off straight away, avoid high engine speeds while cold.
-function rpmLimit(c){if(c==null)return null;if(c<60)return 2500;if(c<75)return 3000;if(c<85)return 3500;return REDLINE;}
-function boostLimit(c){if(c==null)return null;if(c<50)return 0.4;if(c<70)return 0.7;return null;}
+// v6.15: the rev limit lifts at 80 °C, not 85. The thermostat opens in the mid-80s and the coolant wobbles there by a degree
+// or two, so the last step flickered (3500, none, 3500…). And on the cluster every step has 5 °C of slack on the way down:
+// once lifted, a step comes back only if the coolant falls 5 °C below it (a stop with the engine off, a long descent in
+// winter), never for a wobble. Steps: [coolant at which the next one begins, the limit below it].
+const RPM_STEPS=[[60,2500],[75,3000],[80,3500]],BOOST_STEPS=[[50,0.4],[70,0.7]];
+const stepIx=(steps,c)=>{let i=0;while(i<steps.length&&c>=steps[i][0])i++;return i;};
+const stepVal=(steps,i,top)=>i<steps.length?steps[i][1]:top;
+function rpmLimit(c){return c==null?null:stepVal(RPM_STEPS,stepIx(RPM_STEPS,c),REDLINE);}
+function boostLimit(c){return c==null?null:stepVal(BOOST_STEPS,stepIx(BOOST_STEPS,c),null);}
+// The same steps with the slack: one per cluster, and a fresh one for each trip's figures
+function limiter(steps,top){let held=0;return c=>{if(c==null)return null;held=Math.max(stepIx(steps,c),Math.min(held,stepIx(steps,c+5)));return stepVal(steps,held,top);};}
+const rpmLimitNow=limiter(RPM_STEPS,REDLINE),boostLimitNow=limiter(BOOST_STEPS,null);
+// v6.15: a steady needle at idle. The engine computer gives revs in steps of about 21 rpm, so a calm idle reads 819, 840,
+// 819… and the needle and digits twitched between them, where a car's own needle sits still. A reading within 32 rpm of the
+// value shown counts as the same speed: the shown value settles on the middle of such readings and moves only when one falls
+// outside, so real changes (a blip, pulling away, the idle rising as the car rolls) still show at once.
+const RPM_STEADY=32;let rpmShown=null,rpmSum=0,rpmN=0,rpmAt=null;
+function rpmSteady(r,ts){
+  if(r==null){rpmShown=null;rpmN=0;rpmAt=null;return null;}
+  if(ts!=null&&ts===rpmAt)return rpmShown;rpmAt=ts;   // the same reading again
+  if(rpmShown==null||Math.abs(r-rpmShown)>RPM_STEADY){rpmShown=r;rpmSum=r;rpmN=1;return r;}
+  rpmSum+=r;rpmN++;if(rpmN>12){rpmSum*=12/rpmN;rpmN=12;}
+  const m=rpmSum/rpmN;if(Math.abs(m-rpmShown)>6)rpmShown=m;return rpmShown;}
+// v6.15: the clutch pedal switch, bit 2 of group 6's field 2 (bits 0-1 are the two brake switches), found by its bit being set
+// across every gear change of a drive. Clutch down: no gear ('–'). Clutch up with the engine running: standing still, or
+// rolling with revs that match no gear, or revs that stay put at idle while the speed changes, is neutral ('N').
+const GH=[];
+function gearShown(now,v,r,p,g){
+  const sw=live.sw6,clutch=sw!=null?(sw&4)!==0:null;
+  if(v!=null&&r!=null){GH.push([now,v,r]);while(GH.length&&now-GH[0][0]>2500)GH.shift();}
+  if(clutch==null||r==null||r<500)return g?String(g):'–';
+  if(clutch)return '–';
+  if(v!=null&&v<1)return 'N';
+  if(v!=null&&v>=6&&!g)return 'N';
+  if(g&&r<1100&&(p??0)<=2&&GH.length>2){const[,v0,r0]=GH[0];if(Math.abs(v-v0)>=2&&Math.abs(r-r0)<=25)return 'N';}
+  return g?String(g):'–';}
 // Write to the page only when the value changes: fewer repaints, smoother on the phone.
 const shownCache={};
 function put$(id,prop,val){const k=id+'.'+prop;if(shownCache[k]===val)return;shownCache[k]=val;const el=$(id);
@@ -1751,7 +1797,7 @@ function turboHeat(now){
   if(coolUntil!=null&&now>=coolUntil){coolUntil=null;heat=0;}
 }
 let limPrev,coolPrev=null,pulseTrip=null;const pulsed=new Set();
-function pulse(id){const el=$(id);if(!el)return;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');clearTimeout(el._pt);el._pt=setTimeout(()=>el.classList.remove('go'),1300);}
+function pulse(id){const el=$(id);if(!el)return;el.classList.remove('go');void el.getBoundingClientRect();el.classList.add('go');clearTimeout(el._pt);el._pt=setTimeout(()=>el.classList.remove('go'),1300);}
 // =============== Drive mode, v6: the cluster ===============
 // One rev dial (0-5000, 270°), the speed as digits in its middle, the gear and the limit in the gap at its foot; coolant and
 // boost as half dials; the trip computer underneath. The scale is drawn again only when the limit moves (five times a warm-up);
@@ -1804,7 +1850,7 @@ function drawTach(L){
 }
 function updateCockpit(now){
   const c=live.coolant,r=live.rpm,b=live.boost,ld=live.load??0,sp=live.speed;
-  const lim=rpmLimit(c),warm=c!=null&&c>=80,L=lim??REDLINE;
+  const lim=rpmLimitNow(c),warm=c!=null&&c>=80,L=lim??REDLINE;
   // Revs: over the limit, close to it (88 %), or labouring; cold; or the warm engine's easy band. The state colours the rev
   // digits; over the limit the cage turns solid red.
   let rs='';
@@ -1816,13 +1862,14 @@ function updateCockpit(now){
   const ph=c==null?'':c<60?'cold':c<80?'warm':c<=105?'ok':'hot';
   put$('cockpit','class','cluster'+(ph?' c-'+ph:'')+(rs?' r-'+rs:'')+(r!=null&&r>L?' over':'')+(L<REDLINE?' limited':''));
   // The needle and its trail follow the readings frame by frame (needleTo)
-  needleTo('rpm',r!=null?Math.min(Math.max(r,0),RPM_MAX):0,r!=null?fresh.rpm??null:null);
-  put$('tRpm','text',r!=null?String(Math.round(r)):'–');
-  put$('tLim','text',L<REDLINE?`LIMIT ${L} RPM`:'NO LIMIT');
+  const rS=rpmSteady(r,fresh.rpm??null);
+  needleTo('rpm',rS!=null?Math.min(Math.max(rS,0),RPM_MAX):0,rS!=null?fresh.rpm??null:null);
+  put$('tRpm','text',rS!=null?String(Math.round(rS)):'–');
+  put$('tLim','text',L<REDLINE?`LIMIT ${L} RPM`:'');   // no limit: nothing to say
   const gpsOk=gps.speed!=null&&gps.at&&now-gps.at<4000;
   {const sh=shiftAdvice(now,gpsOk?gps.speed:(sp!=null?sp*0.99:null),r,ld,lim);
    put$('shiftUp','display',sh>0?'':'none');put$('shiftDown','display',sh<0?'':'none');put$('miniShift','text',sh>0?'▲':sh<0?'▼':'');}
-  put$('tGear','text',live.gear?String(live.gear):'–');
+  put$('tGear','text',gearShown(now,sp,r,live.pedal,live.gear));
   // Speed: GPS when fresh, else the car's
   const v=gpsOk?gps.speed:sp;
   put$('tSpd','text',v!=null?String(Math.round(v)):'–');put$('tSpdU','text','KM/H'+(gpsOk?' · GPS':sp!=null?' · CAR':''));
@@ -1831,7 +1878,7 @@ function updateCockpit(now){
   put$('cArc','strokeDashoffset',(SEMI*(1-(c!=null?Math.min(1,Math.max(0,c/120)):0))).toFixed(1));
   put$('cNum','text',c!=null?String(Math.round(c)):'–');put$('cTag','text',ph?'Coolant · '+{cold:'cold',warm:'warming',ok:'ready',hot:'hot'}[ph]:'Coolant');
   // v5.10: no sound (the phone may be on mute), so the warm-up's milestones are seen, not heard. Each step up in the rev limit
-  // (40, 60, 75, 85 °C) pulses the rev dial for a moment (white, v6); reaching 80 °C pulses the coolant dial. Once each per trip, so a coolant
+  // (60, 75, 80 °C) pulses the rev dial for a moment (white, v6); reaching 80 °C pulses the coolant dial's arc. Once each per trip, so a coolant
   // reading wobbling on a threshold can't keep it flashing.
   if(c!=null){
     const tid=rec?.id||null;if(tid!==pulseTrip){pulseTrip=tid;pulsed.clear();}
@@ -1844,7 +1891,7 @@ function updateCockpit(now){
   setDino($('dinoDrive'),dinoState());
   // Boost: a half dial from 0 to 1.6 bar with its own needle; while the coolant is low, a red tick marks the cap.
   // "Low" is the leak check: a deep pedal at 2000-3800 rpm and still under 0.6 bar for 3 s.
-  const bl=boostLimit(c);let bst='',w='Boost';if(boostCapDrawn!==bl)drawBoostZones(bl);
+  const bl=boostLimitNow(c);let bst='',w='Boost';if(boostCapDrawn!==bl)drawBoostZones(bl);
   if(b!=null){const bb=Math.max(0,b);
     // over the cap only counts once it has held for more than 3 s (merging into faster traffic takes a few seconds)
     capSince=bl!=null&&bb>bl?(capSince??now):null;
@@ -2147,13 +2194,13 @@ function tripMetrics(t,rows){
   const iT=ix('t'),iR=ix('rpm'),iS=ix('speed'),iG=ix('gpsSpeed'),iC=ix('coolant'),iL=ix('lph'),iA=ix('accg'),iRad=ix('radT');
   // (trips from before the start temperature was kept: the first coolant reading stands in for it)
   const th={coolStart:t.coolantStart??(iC>=0?rows.find(r=>r[iC]!=null)?.[iC]??null:null)};
-  let prev=null,driveOff=null,idleL=0,accMax=0,brkMax=0,coldOver=0,cut=0,neutral=0;
+  let prev=null,driveOff=null,idleL=0,accMax=0,brkMax=0,coldOver=0,cut=0,neutral=0;const limF=limiter(RPM_STEPS,REDLINE);   // as the cluster showed it
   for(const r of rows){const tt=r[iT];if(tt==null)continue;const dt=prev==null?0:Math.min(3,Math.max(0,tt-prev));prev=tt;
     const rpm=iR>=0?(r[iR]??0):0,sp=(iS>=0?r[iS]:null)??(iG>=0?r[iG]:null),c=iC>=0?r[iC]:null,lph=iL>=0?r[iL]:null,a=iA>=0?r[iA]:null;
     if(driveOff==null&&(sp??0)>5&&rpm>300)driveOff=tt;
     if(rpm>300&&(sp??0)<2&&lph!=null)idleL+=lph*dt/3600;
     if(a!=null&&Math.abs(a)<1.2){accMax=Math.max(accMax,a);brkMax=Math.min(brkMax,a);}
-    const lim=rpmLimit(c);if(lim!=null&&rpm>lim)coldOver+=dt;
+    const lim=limF(c);if(lim!=null&&rpm>lim)coldOver+=dt;
     if((sp??0)>25){if(lph!=null&&lph<0.15&&rpm>1000)cut+=dt;else if(rpm>0&&rpm<950)neutral+=dt;}
     if(iRad>=0)thermoStep(th,tt,c,r[iRad]);}
   return {mv:2,driveOffS:driveOff!=null?Math.round(driveOff):null,idleL:+idleL.toFixed(3),accMax:+accMax.toFixed(2),brkMax:+brkMax.toFixed(2),
@@ -2293,6 +2340,40 @@ function routeMap(el,P,idles){
     `<circle id="tvDot" cx="-50" cy="-50" r="7" style="fill:var(--fg);stroke:var(--accent)" stroke-width="3"/></svg><span class="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</span>`;
   return xy;
 }
+// v6.15: the engine's own readings for each trip, on its page, so they can be read without asking: what the slow groups gave
+// while idling (each injector's correction, the fuel at idle), the timing belt, the particle filter (soot, exhaust heat, a
+// regeneration), the turbo, the air limiter, the thermostat and the link. From the summary where it has them, else the rows.
+function engPanel(t,rows){
+  const e=t.eng||{},F=t.fields||[],ix=k=>F.indexOf(k),col=k=>{const i=ix(k);return i<0?[]:rows.map(r=>r[i]).filter(v=>v!=null&&isFinite(v));};
+  const items=[],it=(k,v,n)=>items.push(`<li><span class="k">${k}</span><span class="v">${v}</span>${n?`<span class="n">${n}</span>`:''}</li>`);
+  let inj='';
+  if(Array.isArray(e.injIdle)&&e.injIdle.length===4&&e.injIdle.every(v=>v!=null&&isFinite(v))){
+    inj=`<div class="inj" role="img" aria-label="Injector corrections at idle: ${e.injIdle.map((v,i)=>`cylinder ${i+1} ${v.toFixed(2)}`).join(', ')} mg per stroke">`+
+      e.injIdle.map((v,i)=>{const w=Math.min(50,Math.abs(v)/2.8*50).toFixed(1);
+        return `<div class="ir"><span class="ic">Cyl ${i+1}</span><span class="ib"><i style="${v<0?'right':'left'}:50%;width:${w}%"></i></span><span class="iv">${v>0?'+':v<0?'−':''}${Math.abs(v).toFixed(2)}</span></div>`;}).join('')+
+      `<p class="tv-sub">Each injector's correction at idle, in mg per stroke. The bars run to the limit of ±2.8; past ±1.5 is worth watching. Median of ${e.injN} reading${e.injN===1?'':'s'}${e.injCoolant!=null?`, coolant around ${Math.round(e.injCoolant)} °C`:''}.</p></div>`;}
+  if(e.idleQ!=null)it('Fuel at idle',`${e.idleQ.toFixed(1)} mg/stroke`,`normal 3–9${e.idleQN?` · ${e.idleQN} reading${e.idleQN===1?'':'s'}`:''}`);
+  if(e.torsion!=null)it('Timing belt',`${(+e.torsion).toFixed(1)}°`,'camshaft against crankshaft · normal −3 to +3');
+  const so=col('dpf'),eg=col('egt'),egMax=eg.length?Math.max(...eg):null;
+  const regen=egMax!=null&&egMax>=550&&eg.filter(v=>v>=450).length>=3;
+  if(so.length)it('Particle filter',`${so[0].toFixed(1)}% → ${so[so.length-1].toFixed(1)}%`,regen?'soot · a regeneration burned it off during this trip':'soot, start to end');
+  if(egMax!=null)it('Exhaust',`up to ${Math.round(egMax)} °C`,regen?'550 °C and over: a regeneration':'');
+  const r73=e.g73&&e.g73.raw;
+  if(r73&&r73[0]&&r73[0][0]===19&&r73[1]&&r73[1][0]===92&&r73[2]&&r73[2][0]===8)
+    {const l=r73[0][1]*r73[0][2]/100,km=r73[1][1]*r73[1][2],h=Math.round(r73[2][1]*r73[2][2]/600);
+     it('Last regeneration',`${l.toFixed(1)} L · ${km} km ago`,regen&&l<1?'this trip’s: the counters started again':`${h} h of running since · at the trip’s last reading`);}
+  const bI=ix('boost'),sI=ix('boostSpec');
+  if(bI>=0&&sI>=0){const d=rows.filter(r=>r[sI]!=null&&r[bI]!=null&&r[sI]>0.3).map(r=>r[bI]-r[sI]).sort((a,b)=>a-b);
+    if(d.length>=5){const md=d[d.length>>1],pk=Math.max(0,...col('boost'));it('Turbo',`peak ${pk.toFixed(2)} bar`,`${Math.abs(md).toFixed(2)} bar ${md<0?'under':'over'} its target with the pedal down (median)`);}}
+  const qI=ix('tqReq'),aI=ix('tqLimAir');
+  if(qI>=0&&aI>=0){let n=0,reads=0,prev='';for(const r of rows){const q=r[qI],a=r[aI];if(q==null||a==null)continue;const k=q+'/'+a;if(k===prev)continue;prev=k;reads++;if(q>20&&q>=a-2)n++;}
+    if(reads)it('Air limiter',n?`capped ${n}×`:'never capped',`torque asked for against what the air allows · ${reads} reading${reads===1?'':'s'}`);}
+  if(t.thermoOpenC!=null)it('Thermostat',`opened at ${Math.round(t.thermoOpenC)} °C`,'');
+  const vw=t.vw,es=t.engineS||t.durationS;
+  if(vw&&vw.groups&&es)it('Link',`${(vw.groups/es).toFixed(1)} readings/s`,`${vw.cut?Math.round(vw.cut/vw.groups*100)+'% of them sped up · ':''}${vw.drops??0} drop${vw.drops===1?'':'s'}`);
+  if(!inj&&!items.length)return '';
+  return `<div class="panel eng"><div class="sec-h"><h2>Engine</h2><span class="sum-note">from the engine computer</span></div>${inj}${items.length?`<ul class="eng-l">${items.join('')}</ul>`:''}</div>`;
+}
 async function openTrip(id){
   const all=await getAll('trips'),t=demoTrips.find(x=>x.id===id)||all.find(x=>x.id===id);if(!t)return;
   const rows=t.demo?[]:await tripRows(id),P=tripPoints(t,rows),idles=idleStretches(P),end=t.end||(t.start+(t.durationS||0)*1000);
@@ -2323,6 +2404,7 @@ async function openTrip(id){
     ${sc?`<div class="panel"><div class="sec-h"><h2>The start</h2><span class="sum-note">volts · seconds from the starter</span></div>${sc}
       <div class="legend" style="margin-top:6px"><span><i style="background:var(--cool)"></i>key halfway</span><span><i style="background:var(--bad)"></i>starter</span><span><i style="background:color-mix(in srgb,var(--fg) 45%,transparent)"></i>charging</span></div>
       <p class="tv-sub">${s0.restV.toFixed(1)} V at rest${s0.halfS!=null?` · key halfway ${s0.halfS} s`+(s0.glowV!=null?`, the glow plugs pulled it to ${s0.glowV} V`:''):''}${s0.crankMed!=null?` · starter ${s0.crankS??'–'} s at ${s0.crankMed.toFixed(1)} V`:''}${s0.altS!=null?` · charging ${s0.altS} s after it caught`:''}</p></div>`:''}
+    ${engPanel(t,rows)}
     <div class="panel"><div class="sec-h"><h2>Idling</h2><span class="sum-note">${idles.length?fmt(idleTot)+' in '+idles.length+' stop'+(idles.length>1?'s':'')+' of 20 s or more':''}</span></div>
       ${idles.length?`<ul class="idles">${idles.map((i,n)=>`<li><span>${hm(t.start+i.a*1000)}${n===0&&i.a<15?' · before setting off':''}</span><span>${fmt(i.b-i.a)}</span></li>`).join('')}</ul>`:'<p class="muted small" style="margin:0">No stops of 20 s or more with the engine running.</p>'}</div>
     ${prev?`<div class="panel"><div class="sec-h"><h2>Join with the trip before</h2></div>
@@ -2625,11 +2707,13 @@ const ENG=['inj1','inj2','inj3','inj4','idleQ','injStart','injDur','torsion','tq
 // minute, all ACKs crossing on the way), or one in the 5 s before a drop.
 // v6.14: these count only while a trip records with the engine turning. Switching off ends the channel in the middle of an
 // exchange, which looked like a missed ACK, and the verdict (kept per trip then) carried over into the next drive.
+// v6.15: the backstop takes 5 packets sent again within 30 s, not 3: with ACKs cut short they come at the same rate per exchange as
+// without (about 1 in 500), so at 5-7 exchanges a second, 3 in 30 s happened by chance and ended the speed-up for the drive.
 const cutHeeds=()=>!CUT.off&&!!rec&&(live.rpm??0)>=300;
 function cutStop(why){CUT.off=why;log('VW mode: ACKs wait as before until the engine next starts: '+why);}
 function vwCutLost(n){if(n&&cutHeeds())cutStop('the engine computer missed an ACK');}
 function vwCutWatch(n){if(!n||!cutHeeds())return;const now=performance.now();CUT.rep=CUT.rep.filter(t=>now-t<30000);for(let i=0;i<n;i++)CUT.rep.push(now);
-  if(CUT.rep.length>=3)cutStop('the engine computer sent 3 packets again within 30 s');}
+  if(CUT.rep.length>=5)cutStop('the engine computer sent 5 packets again within 30 s');}
 function vwCutDrop(){if(!(VW.cut>0)||!cutHeeds())return;const now=performance.now();
   if(CUT.rep.some(t=>now-t<5000))cutStop('a drop right after the engine computer sent a packet again');}
 const MAX_TQ=250;   // BLS: 250 Nm
@@ -2638,8 +2722,8 @@ function vwApply(g,raw){
   const S=(k,v)=>{if(v!=null)setLive(k,v);};
   if(g===15){S('rpm',N(0));const tq=N(1);if(tq!=null){setLive('torque',tq);setLive('load',Math.max(0,Math.min(100,tq/MAX_TQ*100)));}S('fuelrate',N(2));}
   else if(g===6){const v=N(0);if(v!=null&&v<260)setLive('speed',v);
-    // v6.14: its switch bytes (fields 2 and 4: brake, clutch and cruise-control switches; which bit is which is not known yet)
-    // go into each row, so a few drives can show which bit is the clutch pedal: what the gear display lacks at low speed.
+    // v6.14: its switch bytes (fields 2 and 4: brake, clutch and cruise-control switches) go into each row. Bit 2 of field 2
+    // turned out to be the clutch pedal and bits 0-1 the brake switches: the gear display uses them (gearShown).
     const s2=raw[1],s4=raw[3];if(s2&&s2[0]===16)setLive('sw6',s2[2]);if(s4&&s4[0]===16)setLive('sw6b',s4[2]);}
   else if(g===11){S('rpm',N(0));const sp=N(1),ac=N(2);if(ac!=null)setLive('map',ac/10);
     if(sp!=null)setLive('boostSpec',Math.max(-0.2,(sp/10-(baroBase??99))/100));S('n75',N(3));}
