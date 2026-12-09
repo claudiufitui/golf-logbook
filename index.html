@@ -163,7 +163,7 @@ label.check input{width:20px;height:20px;accent-color:var(--accent)}
 
 /* ---- fuel ---- */
 .fillform{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:4px 0 14px;padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--hair)}
-.fillform label.field{flex:1 1 120px}
+.fillform label.field{flex:1 1 120px}.fillform label.fwide{flex:2 1 210px}
 .fill{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--hair);align-items:center}
 .fill .meta{font-family:var(--mono);font-size:12px;color:var(--muted)}
 .fill .res{text-align:right;font-family:var(--display);font-weight:700;font-size:24px;white-space:nowrap}
@@ -184,6 +184,10 @@ label.check input{width:20px;height:20px;accent-color:var(--accent)}
 .t-head>div{display:flex;flex-direction:column;min-width:0}
 .t-head .v{font-family:var(--display);font-weight:700;font-size:28px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .t-head .v small{font-size:13px;font-weight:600;color:var(--muted);margin-left:3px}
+.t-head.c4{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:460px){.t-head.c4 .v{font-size:23px}.t-head.c4 .v small{font-size:11px;margin-left:2px}}
+@media (max-width:400px){.t-head.c4 .k{letter-spacing:.06em}.t-head.c4 .kx{display:none}}
+.t-price{margin:8px 0 0;font:500 12px/1.4 var(--mono);color:var(--muted)}
 .t-meta{display:flex;flex-wrap:wrap;gap:6px}
 .t-meta span{font-family:var(--mono);font-size:11.5px;color:var(--muted);background:var(--bg);border:1px solid var(--hair);padding:4px 8px;border-radius:8px;white-space:nowrap}
 .t-meta span.warn{color:var(--warn)}
@@ -245,10 +249,10 @@ body.drive-full .tabbar{display:none!important}
 .tach .rl{fill:none;stroke:var(--bad);stroke-width:6}
 .tach .tk{stroke:var(--ice);stroke-linecap:round}.tach .tk.off{stroke:#3a424c}.tach .tk.red{stroke:var(--bad)}
 .tach .nu{font-family:var(--gauge);font-weight:500;font-size:31px;fill:var(--ice);text-anchor:middle}.tach .nu.off{fill:#46505b}.tach .nu.red{fill:var(--bad)}
-#tSweep{fill:none;stroke:url(#tSweepG);stroke-width:44;stroke-dasharray:669.2;opacity:.55;transition:stroke-dashoffset .35s cubic-bezier(.2,.7,.3,1)}
-#tNeedle{transform-box:view-box;transform-origin:200px 200px;transition:transform .35s cubic-bezier(.2,.7,.3,1)}
+#tSweep{fill:none;stroke:url(#tSweepG);stroke-width:44;stroke-dasharray:669.2;opacity:.55}
+#tNeedle{transform-box:view-box;transform-origin:200px 200px}
 #tNeedle line{stroke:var(--needle);stroke-width:5;stroke-linecap:round}
-.tach .rpm{font-family:var(--mono);font-weight:500;font-size:17px;fill:var(--ice);text-anchor:middle}.tach .rpm .u{fill:var(--muted);font-size:12px}
+.tach .rpm{font-family:var(--mono);font-weight:600;font-size:21px;fill:var(--ice);text-anchor:middle}.tach .rpm .u{fill:var(--muted);font-size:13px;font-weight:500}
 .cluster.r-warn .tach .rpm{fill:var(--warn)}.cluster.r-hot .tach .rpm{fill:var(--bad)}
 .tach .spd{font-family:var(--gauge);font-weight:300;font-size:118px;fill:var(--ice);text-anchor:middle;letter-spacing:-2px}
 .tach .unit,.tach .lim{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:3px;fill:var(--muted);text-anchor:middle}
@@ -268,7 +272,7 @@ body.drive-full .tabbar{display:none!important}
 .mini .cap{stroke:var(--bad);stroke-width:4;stroke-linecap:round}.mini .cap.halo{stroke:#06080a;stroke-width:8}
 .boost .zone{fill:none;stroke-width:3.5}.boost .zone.ok{stroke:var(--rb-cold)}.boost .zone.cage{stroke:var(--bad);stroke-dasharray:2 4;opacity:.75}
 .boost.b-hot .zone.cage{stroke-dasharray:none;opacity:1}.boost.cd .zone{display:none}.boost.capped:not(.b-hot):not(.b-warn) .ml{color:var(--rb-cold)}
-#bNeedle,#bCap{transform-box:view-box;transform-origin:100px 104px}#bNeedle{transition:transform .35s cubic-bezier(.2,.7,.3,1)}
+#bNeedle,#bCap{transform-box:view-box;transform-origin:100px 104px}#bArc{transition:stroke .6s}
 #bNeedle line{stroke:var(--needle);stroke-width:3.5;stroke-linecap:round}.mini .hub{fill:#0b0e12;stroke:#2c343d;stroke-width:2}
 .mini .dino{position:absolute;left:50%;top:60%;width:32%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
 .mini .mv{font-family:var(--gauge);font-weight:400;font-size:36px;line-height:1;margin-top:8px;color:var(--ice);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -384,7 +388,9 @@ body.drive-full .cluster{height:100dvh;border-radius:0;padding:max(10px,env(safe
 .badge .tx span{display:block;font-size:11.5px;color:var(--muted);line-height:1.3;margin-top:2px}
 .badge .n{font-family:var(--mono);font-size:11px;color:var(--soft);align-self:flex-start;white-space:nowrap}
 .btally{margin:10px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
-.stats .vbtn{font:600 13px/1.2 var(--body);color:var(--fg);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px;background:none;border:0;padding:2px 0 0;text-align:left;cursor:pointer}
+.fhint{flex:1 1 100%;margin:-4px 0 0;font:500 13px/1.3 var(--mono);color:var(--muted)}.fhint b{color:var(--fg);font-weight:600}
+.pnote{margin:12px 0 0;font-size:13px;line-height:1.45;color:var(--muted)}.pnote b{color:var(--fg)}
+.vbtn{font:600 13px/1.2 var(--body);color:var(--fg);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px;background:none;border:0;padding:2px 0 0;text-align:left;cursor:pointer}
 .pricef{display:flex;gap:8px;align-items:flex-end;margin-top:12px;flex-wrap:wrap}
 .pricef .field{max-width:12em}
 /* One trip, up close */
@@ -455,7 +461,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.13</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.14</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -509,10 +515,6 @@ details.sub>.inner{padding:0 0 14px}
       <div class="panel">
         <div class="sec-h"><h2>Last 7 days</h2></div>
         <div class="stats" id="week"></div>
-        <form id="priceForm" class="pricef" hidden>
-          <label class="field" for="dPrice">Diesel price (lei/L)<input type="number" id="dPrice" step="0.01" min="1" max="40" inputmode="decimal" required></label>
-          <button class="btn primary sm" type="submit">Save</button><button class="btn ghost sm" type="button" id="btnPriceCancel">Cancel</button>
-        </form>
       </div>
 
       <div class="panel">
@@ -532,10 +534,17 @@ details.sub>.inner{padding:0 0 14px}
           <label class="field" for="fLit">Litres<input type="number" id="fLit" step="0.01" min="1" max="80" inputmode="decimal" required></label>
           <label class="field" for="fLei">Paid (lei)<input type="number" id="fLei" step="0.01" min="1" inputmode="decimal" required></label>
           <label class="field" for="fOdo">Odometer (km)<input type="number" id="fOdo" step="1" min="0" inputmode="numeric" placeholder="optional"></label>
+          <label class="field fwide" for="fAt">When<input type="datetime-local" id="fAt" required></label>
+          <p class="fhint" id="fPerL" aria-live="polite">Litres and lei give the price per litre.</p>
           <label class="check" for="fFull"><input type="checkbox" id="fFull" checked> Filled to the top</label>
           <div class="row"><button class="btn primary" type="submit">Save</button><button class="btn ghost" type="button" id="btnFillCancel">Cancel</button></div>
         </form>
         <div id="fuelStats" class="stats"></div>
+        <div id="priceNote"></div>
+        <form id="priceForm" class="pricef" hidden>
+          <label class="field" for="dPrice">Diesel price (lei/L)<input type="number" id="dPrice" step="0.01" min="1" max="40" inputmode="decimal" required></label>
+          <button class="btn primary sm" type="submit">Save</button><button class="btn ghost sm" type="button" id="btnPriceCancel">Cancel</button>
+        </form>
         <div id="fills"></div>
       </div>
       <p class="muted small" id="driveNote"></p>
@@ -551,7 +560,7 @@ details.sub>.inner{padding:0 0 14px}
             <path id="tSweep" d="M99.59 300.41 A142 142 0 1 1 300.41 300.41" style="stroke-dashoffset:669.2"/>
             <g id="tachStatic"></g>
             <g id="tNeedle" filter="url(#tGlowR)"><line x1="200" y1="98" x2="200" y2="24"/></g>
-            <text class="rpm" x="200" y="128"><tspan id="tRpm">–</tspan><tspan class="u"> rpm</tspan></text>
+            <text class="rpm" x="200" y="131"><tspan id="tRpm">–</tspan><tspan class="u"> rpm</tspan></text>
             <text class="spd" id="tSpd" x="200" y="230">–</text>
             <text class="unit" id="tSpdU" x="200" y="262">KM/H</text>
             <path class="chev down" id="shiftDown" d="M138 314 l10 10 l10 -10" style="display:none"/>
@@ -563,7 +572,7 @@ details.sub>.inner{padding:0 0 14px}
           <span class="pz" id="pzRpm" aria-hidden="true"></span>
         </div>
         <div class="mini cool" id="tCool">
-          <div class="dial"><svg viewBox="0 0 200 120" aria-hidden="true"><path class="trk" d="M20 104 A80 80 0 0 1 180 104"/><path class="fill" id="cArc" d="M20 104 A80 80 0 0 1 180 104" style="stroke-dashoffset:251.3"/><line class="mk" x1="15.93" y1="69.18" x2="8.54" y2="66.11"/><line class="mk hi" x1="100" y1="13" x2="100" y2="5"/><line class="mk" x1="184.07" y1="69.18" x2="191.46" y2="66.11"/></svg>
+          <div class="dial"><svg viewBox="0 0 200 120" aria-hidden="true"><path class="trk" d="M20 104 A80 80 0 0 1 180 104"/><path class="fill" id="cArc" d="M20 104 A80 80 0 0 1 180 104" style="stroke-dashoffset:251.3"/><line class="mk" x1="100" y1="13" x2="100" y2="5"/><line class="mk hi" x1="145.5" y1="25.19" x2="149.5" y2="18.26"/><line class="mk" x1="184.07" y1="69.18" x2="191.46" y2="66.11"/></svg>
             <div class="dino" id="dinoDrive" aria-hidden="true"></div><span class="pz" id="pzCool" aria-hidden="true"></span></div>
           <div class="mv"><span id="cNum">–</span><small>°C</small></div>
           <div class="ml" id="cTag">Coolant</div>
@@ -1010,8 +1019,8 @@ async function writeStr(s){await writeBytes(new TextEncoder().encode(s+'\r'),fal
 // the adapter's radio has acknowledged it, the adapter has the whole command (and puts the frame on the bus within a few ms),
 // and the character, sent after that, reaches it a radio interval later at the earliest. Over a cable: 15 ms after the write.
 // What the listening was there for, a packet sent again right after our ACK, the next command hears just as well.
-// CUT.off: why ACKs are not cut short for the rest of this trip (null = they are). See vwCutWatch.
-const CUT={off:null,trip:null,rep:[]};
+// CUT.off: why ACKs are not cut short until the engine next starts (null = they are). See vwCutWatch.
+const CUT={off:null,rep:[]};
 const canCut=()=>connected&&!CUT.off&&(transport==='serial'||!!(txChar&&txChar.properties.write&&txChar.writeValueWithResponse));
 async function writeCut(s){
   await writeBytes(new TextEncoder().encode(s+'\r'),transport!=='serial');
@@ -1283,7 +1292,7 @@ async function poll(){loopsRunning++;try{
         await cmd('ATPC',1500);obdLive=false;for(let i=0;i<6&&gen===pollGen;i++){await sleep(1000);expireStale();tick();}
         if(gen!==pollGen)return;
         const r=await vwStart(gen);if(gen!==pollGen)return;
-        if(r==='ok'){VWL.fellBack=false;return vwPoll();}
+        if(r==='ok'){VWL.fellBack=false;return vwPoll(true);}
       }finally{VWL.reopening=false;}
       log('VW mode: still refused. Back to standard OBD.');return initElm();}
     const t0=performance.now();
@@ -1300,7 +1309,7 @@ async function poll(){loopsRunning++;try{
 // A value the ECU hasn't confirmed for a while is dropped instead of repeated.
 // v6.13: the idle-only readings (injector corrections, idle fuel) last 15 s, so the rows show them while idling and not on
 // into the drive after it.
-function expireStale(){const now=performance.now();for(const k in fresh){const max=['rpm','speed','map','load','maf','torque'].includes(k)?(VWL.live?8000:4000):['inj1','inj2','inj3','inj4','idleQ'].includes(k)?15000:30000;if(now-fresh[k]>max){delete live[k];delete fresh[k];}}}
+function expireStale(){const now=performance.now();for(const k in fresh){const max=['rpm','speed','map','load','maf','torque','sw6','sw6b'].includes(k)?(VWL.live?8000:4000):['inj1','inj2','inj3','inj4','idleQ'].includes(k)?15000:30000;if(now-fresh[k]>max){delete live[k];delete fresh[k];}}}
 
 // =============== fault codes ===============
 function parseDtc(r,mode){const codes=[];for(let l of lines(r)){const L=l.toUpperCase();const i=L.indexOf(mode);if(i<0)continue;let h=L.slice(i+2);if(isCan)h=h.slice(2);
@@ -1380,7 +1389,7 @@ function thermoStep(t,tt,coolant,radT){
 function vwTripStats(t){
   if(!t.vw0||!t.vwS)return null;const d=(k,b)=>Math.max(0,(VW[k]||0)-(b||0));
   return {ourTests:d('ourTests',t.vw0.our),ecuTests:d('ecuTests',t.vw0.ecu),longestGapS:+((VW.maxGap||0)/1000).toFixed(2),repeats:d('retx',t.vw0.retx),drops:d('drops',t.vw0.drops),
-    groups:d('groups',t.vw0.grp),cut:d('cut',t.vw0.cut),cutOff:CUT.trip===t.id||CUT.trip==null?CUT.off:null};
+    groups:d('groups',t.vw0.grp),cut:d('cut',t.vw0.cut),cutOff:CUT.off};
 }
 let paused=null,pausedAt=null;
 // Engine on → trip runs. Engine off → pause. The engine back, however much later → the same trip (v6.5). It closes with STOP,
@@ -1523,6 +1532,7 @@ async function ghDel(path,message){
 let syncing=false,syncAgain=false;
 async function syncTrip(t){
   const csv=await tripCsv(t.id);const meta={...t};delete meta.state;delete meta.spark;delete meta.ghJoin;
+  await loadPrices();const cost=tripCost(t);if(cost)meta.cost=cost;   // v6.14: the fuel's cost as the app shows it when sending
   const dir='trips/'+t.id.slice(0,4)+'/'+t.id.slice(4,6);
   await ghPut(`${dir}/${t.id}.csv`,csv,`Trip ${t.id}: ${t.km} km`);
   await ghPut(`${dir}/${t.id}.json`,JSON.stringify(meta,null,1),`Trip ${t.id} summary`);
@@ -1622,18 +1632,21 @@ function dayName(ms){const d=new Date(ms),t=new Date();const d0=new Date(d.getFu
   return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',...(d.getFullYear()!==t.getFullYear()?{year:'numeric'}:{})});}
 function tripCard(t,opts={}){
   const vw=t.src==='vw',end=t.end||(t.start+(t.durationS||0)*1000);
-  const cons=t.avgL100!=null?`<div><span class="k">${vw?'L/100 · ECU':'L/100 · est.'}</span><span class="v">${(+t.avgL100).toFixed(1)}</span></div>`:`<div><span class="k">Fuel</span><span class="v">${t.fuelL!=null?(+t.fuelL).toFixed(2):'–'}<small>L</small></span></div>`;
+  const cons=t.avgL100!=null?`<div><span class="k">L/100<span class="kx">${vw?' · ECU':' · est.'}</span></span><span class="v">${(+t.avgL100).toFixed(1)}</span></div>`:`<div><span class="k">Fuel</span><span class="v">${t.fuelL!=null?(+t.fuelL).toFixed(2):'–'}<small>L</small></span></div>`;
   // The coolant came out as "50.400000000000006" (float maths in the VW conversion). Rounded here for trips already
   // stored, and at the source (summary) for new ones.
   const c1=v=>Math.round(v*10)/10;
   const meta=[`max ${t.maxRpm} rpm`,`${t.maxBoost} bar peak`,t.maxCoolant!=null&&t.maxCoolant>-99?`coolant ${t.coolantStart!=null?c1(t.coolantStart)+'→':''}${c1(t.maxCoolant)} °C`:null,`idle ${fmt(t.idleS)}`,
     t.warmTo80S!=null?`80 °C after ${fmt(t.warmTo80S)}`:'<WARN>never reached 80 °C',t.stops?`${t.stops} stop${t.stops>1?'s':''}`:null,coldStart(t)?.crankMed!=null?`cranking ${coldStart(t).crankMed.toFixed(1)} V`:null].filter(Boolean)
     .map(x=>x.startsWith('<WARN>')?`<span class="warn">${x.slice(6)}</span>`:`<span>${x}</span>`).join('');
+  // v6.14: what the fuel cost, at the diesel price of the trip's day (priceAt); the trip's own page says which price
+  const cost=tripCost(t),costH=cost?`<div><span class="k">Fuel cost</span><span class="v">${cost.lei.toFixed(2)}<small>lei</small></span></div>`:'',
+    costN=cost&&opts.noActs?`<p class="t-price">${(+t.fuelL).toFixed(2)} L at ${cost.perL.toFixed(2)} lei/L, ${cost.src==='fill'?`the price of the ${new Date(cost.from).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} fill-up`:'the price typed in'}</p>`:'';
   return `<article class="trip${opts.flat?' flat':''}" data-id="${t.id}">
     <div class="t-top"><span class="t-when">${opts.day?dayName(t.start)+' · ':''}<b>${hm(t.start)}</b> → ${hm(end)}</span>
       <span class="t-tags">${t.demo?'<span class="chip plain">demo</span>':''}<span class="chip ${vw?'vw':'plain'}">${vw?'VW':'OBD'}</span>${t.synced?'<span class="chip ok">sent</span>':''}</span></div>
-    <div class="t-head"><div><span class="k">Distance</span><span class="v">${(+t.km).toFixed(1)}<small>km</small></span></div><div><span class="k">Engine on</span><span class="v">${fmt(t.engineS??t.durationS)}</span></div>${cons}</div>
-    ${sparkSvg(t.spark)}
+    <div class="t-head${cost?' c4':''}"><div><span class="k">Distance</span><span class="v">${(+t.km).toFixed(1)}<small>km</small></span></div><div><span class="k">Engine on</span><span class="v">${fmt(t.engineS??t.durationS)}</span></div>${cons}${costH}</div>
+    ${costN}${sparkSvg(t.spark)}
     <div class="t-meta">${meta}</div>
     ${t.demo||opts.noActs?'':`<div class="t-foot"><span class="legend">${t.spark&&t.spark.length>1?'<span><i style="background:#1234FF"></i>speed</span><span><i style="background:#4a5661"></i>rpm</span>':''}</span><span class="row"><button class="btn sm" data-open="${t.id}">Details</button><button class="btn sm ghost" data-csv="${t.id}">CSV</button><button class="btn sm ghost" data-share="${t.id}">Share</button></span></div>`}
   </article>`;
@@ -1645,11 +1658,13 @@ function wireTripButtons(el){
   el.querySelectorAll('article.trip[data-id]').forEach(a=>a.onclick=e=>{if(e.target.closest('button')&&!e.target.closest('[data-open]'))return;openTrip(a.dataset.id);});
 }
 async function renderTrips(){
+  await loadPrices();
   const saved=(await getAll('trips')).sort((a,b)=>b.start-a.start);const all=demoTrips.concat(saved);
   const el=$('trips');
   if(!all.length){el.innerHTML='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16"/></svg>No trips yet. Connect the adapter and start the engine: trips record themselves.</div>';$('tripsSum').textContent='';return;}
   const real=saved.filter(t=>!t.demo),km=real.reduce((a,t)=>a+(+t.km||0),0);
-  $('tripsSum').textContent=`${real.length} trip${real.length===1?'':'s'} · ${km.toFixed(0)} km`;
+  const lei=real.reduce((a,t)=>a+(tripCost(t)?.lei??0),0);
+  $('tripsSum').textContent=`${real.length} trip${real.length===1?'':'s'} · ${km.toFixed(0)} km`+(PRICES.length?` · ${lei.toFixed(0)} lei`:'');
   let html='',lastDay=null;
   for(const t of all){const d=dayName(t.start);if(d!==lastDay){html+=`<div class="day">${d}</div>`;lastDay=d;}html+=tripCard(t);}
   el.innerHTML=html;wireTripButtons(el);
@@ -1743,6 +1758,32 @@ function pulse(id){const el=$(id);if(!el)return;el.classList.remove('go');void e
 // while driving only the needle, its trail, the half dials and the numbers change.
 const SWEEP=669.2,SEMI=251.3;   // the trail: 142 × 270° in radians; a half dial: 80 × π
 const angOf=r=>-135+270*Math.min(Math.max(r,0),RPM_MAX)/RPM_MAX;
+// v6.14: the rev and boost needles move on their own, frame by frame. Readings come 2-4 times a second, and the CSS glide each
+// one started (0.35 s, fast then slow) made a needle lurch, nearly stop and lurch again: on a steady climb it stood almost still
+// for 40 % of the time. Now each needle is a damped spring (0.2 s) chasing the latest reading carried along its trend, for less
+// than half the gap to the next one (a quarter of a second at most). As far behind the engine as before (about 0.3 s), but
+// moving evenly; a gear change overshoots by a few rpm at most. A trend under 150 rpm/s (0.1 bar/s) is idle wobble: not carried.
+const NEEDLE={rpm:{x:0,v:0,to:0,lo:0,hi:RPM_MAX,db:150,eps:0.5},boost:{x:0,v:0,to:0,lo:0,hi:1,db:0.0625,eps:0.0005}};
+let needleRaf=0,needleT=0;const calmMq=matchMedia('(prefers-reduced-motion: reduce)');
+// k: which needle; v: where it should point (rpm, or the boost dial's fraction); ts: when that reading came (null: none, go to v)
+function needleTo(k,v,ts){const n=NEEDLE[k];
+  if(ts==null){n.a=n.b=null;n.to=v;}
+  else if(!n.b||ts!==n.b.t){n.a=n.b&&ts-n.b.t<1500?n.b:null;n.b={t:ts,v};}
+  if(calmMq.matches||document.hidden||$('view-drive').hidden){n.x=needleAim(n,performance.now());n.v=0;drawNeedles();return;}   // nobody watching: no frames
+  if(!needleRaf){needleT=performance.now();needleRaf=requestAnimationFrame(needleFrame);}}
+const needleAhead=n=>n.a&&n.b?Math.min(250,0.45*(n.b.t-n.a.t)):0;
+function needleAim(n,now){if(!n.b)return n.to;let s=0;
+  if(n.a){s=(n.b.v-n.a.v)/(n.b.t-n.a.t);if(Math.abs(s)*1000<n.db)s=0;}
+  return Math.min(n.hi,Math.max(n.lo,n.b.v+s*Math.min(now-n.b.t,needleAhead(n))));}
+function needleFrame(now){needleRaf=0;const dt=Math.min(0.1,Math.max(0,(now-needleT)/1000));needleT=now;let busy=false;
+  for(const k in NEEDLE){const n=NEEDLE[k],aim=needleAim(n,now);
+    if(dt>0){const w=10,x=w*dt,e=1/(1+x+0.48*x*x+0.235*x*x*x),ch=n.x-aim,tmp=(n.v+w*ch)*dt;   // smoothing time 0.2 s: w = 2/0.2
+      n.v=(n.v-w*tmp)*e;let o=aim+(ch+tmp)*e;if((aim-n.x>0)===(o>aim)){o=aim;n.v=0;}n.x=o;}
+    if(Math.abs(n.x-aim)>n.eps||Math.abs(n.v)>n.eps*10||(n.b&&now-n.b.t<needleAhead(n)))busy=true;else{n.x=aim;n.v=0;}}
+  drawNeedles();if(busy)needleRaf=requestAnimationFrame(needleFrame);}
+function drawNeedles(){const r=NEEDLE.rpm.x,b=Math.min(1,Math.max(0,NEEDLE.boost.x));
+  $('tNeedle').style.transform=`rotate(${angOf(r).toFixed(2)}deg)`;$('tSweep').style.strokeDashoffset=(SWEEP*(1-Math.min(Math.max(r,0),RPM_MAX)/RPM_MAX)).toFixed(2);
+  $('bArc').style.strokeDashoffset=(SEMI*(1-b)).toFixed(2);$('bNeedle').style.transform=`rotate(${(-90+180*b).toFixed(2)}deg)`;}
 const polar=(cx,cy,r,a)=>{const t=a*Math.PI/180;return[cx+r*Math.sin(t),cy-r*Math.cos(t)];};
 const arcD=(cx,cy,r,a0,a1)=>{const[x0,y0]=polar(cx,cy,r,a0),[x1,y1]=polar(cx,cy,r,a1);return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;};
 let tachLim,boostCapDrawn;
@@ -1774,9 +1815,8 @@ function updateCockpit(now){
   if(tachLim!==L)drawTach(L);
   const ph=c==null?'':c<60?'cold':c<80?'warm':c<=105?'ok':'hot';
   put$('cockpit','class','cluster'+(ph?' c-'+ph:'')+(rs?' r-'+rs:'')+(r!=null&&r>L?' over':'')+(L<REDLINE?' limited':''));
-  // The needle and its trail glide to each new reading (CSS, 0.35 s): a third of a second behind, never jumping.
-  put$('tNeedle','transform',`rotate(${angOf(r??0).toFixed(1)}deg)`);
-  put$('tSweep','strokeDashoffset',(SWEEP*(1-Math.min(Math.max(r??0,0),RPM_MAX)/RPM_MAX)).toFixed(1));
+  // The needle and its trail follow the readings frame by frame (needleTo)
+  needleTo('rpm',r!=null?Math.min(Math.max(r,0),RPM_MAX):0,r!=null?fresh.rpm??null:null);
   put$('tRpm','text',r!=null?String(Math.round(r)):'–');
   put$('tLim','text',L<REDLINE?`LIMIT ${L} RPM`:'NO LIMIT');
   const gpsOk=gps.speed!=null&&gps.at&&now-gps.at<4000;
@@ -1786,8 +1826,9 @@ function updateCockpit(now){
   // Speed: GPS when fresh, else the car's
   const v=gpsOk?gps.speed:sp;
   put$('tSpd','text',v!=null?String(Math.round(v)):'–');put$('tSpdU','text','KM/H'+(gpsOk?' · GPS':sp!=null?' · CAR':''));
-  // Coolant: a half dial from 40 to 120 °C (80 °C marked bright), the skull at its hub
-  put$('cArc','strokeDashoffset',(SEMI*(1-(c!=null?Math.min(1,Math.max(0,(c-40)/80)):0))).toFixed(1));
+  // Coolant: a half dial from 0 to 120 °C (v6.14; it began at 40, so on a cold start it stayed empty for the first minutes),
+  // marked where its colour changes: 60, 80 (bright) and 105 °C. The skull sits at its hub.
+  put$('cArc','strokeDashoffset',(SEMI*(1-(c!=null?Math.min(1,Math.max(0,c/120)):0))).toFixed(1));
   put$('cNum','text',c!=null?String(Math.round(c)):'–');put$('cTag','text',ph?'Coolant · '+{cold:'cold',warm:'warming',ok:'ready',hot:'hot'}[ph]:'Coolant');
   // v5.10: no sound (the phone may be on mute), so the warm-up's milestones are seen, not heard. Each step up in the rev limit
   // (40, 60, 75, 85 °C) pulses the rev dial for a moment (white, v6); reaching 80 °C pulses the coolant dial. Once each per trip, so a coolant
@@ -1814,10 +1855,10 @@ function updateCockpit(now){
   // Cool-down after hard driving: while the engine idles, the boost dial counts down (its arc empties).
   const left=coolUntil!=null?Math.max(0,(coolUntil-now)/1000):0;
   if(left){const sec=Math.ceil(left);put$('tTurbo','class','mini boost cd');put$('bNum','text',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
-    put$('bUnit','text','');put$('bTag','text','Let it idle');put$('bArc','strokeDashoffset',(SEMI*(1-left/coolTotal)).toFixed(1));}
+    put$('bUnit','text','');put$('bTag','text','Let it idle');needleTo('boost',left/coolTotal,null);}
   else{const bf=b!=null?Math.min(1,Math.max(0,b)/1.6):0;
     put$('tTurbo','class','mini boost'+(bl!=null?' capped':'')+(bst?' b-'+bst:''));put$('bUnit','text','bar');put$('bTag','text',w);put$('bNum','text',b!=null?Math.max(0,b).toFixed(2):'–');
-    put$('bArc','strokeDashoffset',(SEMI*(1-bf)).toFixed(1));put$('bNeedle','transform',`rotate(${(-90+180*bf).toFixed(1)}deg)`);}
+    needleTo('boost',bf,b!=null?fresh.map??null:null);}
   put$('bCap','display',bl!=null&&!left?'':'none');if(bl!=null)put$('bCap','transform',`rotate(${(-90+180*bl/1.6).toFixed(1)}deg)`);
   // Trip computer
   const cons=live.l100!=null?{v:Math.min(live.l100,99).toFixed(1),u:'L/100'}:live.lph!=null?{v:live.lph.toFixed(1),u:'L/h'}:{v:'–',u:'L/100'};
@@ -1993,7 +2034,13 @@ async function renderHome(){
   const lastLong=trips.find(x=>(x.hotS||0)>=600);
   const days=lastLong?Math.floor((Date.now()-lastLong.start)/dayMs):null;
   const sootT=trips.filter(x=>x.dpf!=null);const soot=sootT.length?` Soot estimate ${sootT[0].dpf}%${sootT.length>1?` (${sootT[sootT.length-1].dpf}% on ${new Date(sootT[sootT.length-1].start).toLocaleDateString('en-GB',{day:'numeric',month:'short'})})`:''}.`:'';
-  if(trips.length)H.push(days!=null&&days<=10?hline('ok','DPF: had a good run',`${days===0?'Today':days+' day'+(days>1?'s':'')+' ago'}: 10+ minutes at 2000+ rpm above 60 km/h.${soot}`):hline('warn','DPF: due a long run',(days!=null?`Last one ${days} days ago. `:'No long run recorded yet. ')+'20 minutes on a ring road or motorway lets it clean itself.'+soot));
+  // v6.14: the regeneration counters of group 73, in the units this engine computer uses: fuel in 0.27 L steps, km as a×b
+  // (10 km steps), running time as a×b/10 minutes (12-minute steps). Checked against the app's own trips between two readings:
+  // within a step of the trips' fuel, distance and engine time.
+  const r73=trips.map(x=>x.eng&&x.eng.g73&&x.eng.g73.raw).find(Boolean);
+  const since=r73&&r73[0]&&r73[0][0]===19&&r73[1]&&r73[1][0]===92&&r73[2]&&r73[2][0]===8
+    ?` Since its last regeneration: ${(r73[0][1]*r73[0][2]/100).toFixed(1)} L burned, about ${r73[1][1]*r73[1][2]} km and ${Math.round(r73[2][1]*r73[2][2]/600)} h of running.`:'';
+  if(trips.length)H.push(days!=null&&days<=10?hline('ok','DPF: had a good run',`${days===0?'Today':days+' day'+(days>1?'s':'')+' ago'}: 10+ minutes at 2000+ rpm above 60 km/h.${soot}${since}`):hline('warn','DPF: due a long run',(days!=null?`Last one ${days} days ago. `:'No long run recorded yet. ')+'20 minutes on a ring road or motorway lets it clean itself.'+soot+since));
   const lug=recent.reduce((a,x)=>a+(x.lugS||0),0);
   if(recent.length&&lug>20)H.push(hline('warn','Driving: labouring at low revs',`${Math.round(lug)} s in recent trips with the pedal deep under 1300 rpm. Drop a gear before you accelerate hard.`));
   $('health').innerHTML=H.join('')||'<li class="muted small">Drive a few trips and this fills in.</li>';
@@ -2002,11 +2049,14 @@ async function renderHome(){
   const km=wk.reduce((a,x)=>a+(x.km||0),0),fuel=wk.reduce((a,x)=>a+(x.fuelL||0),0),idle=wk.reduce((a,x)=>a+(x.idleS||0),0);
   // v5.10: what the idling cost, from the engine computer's own fuel rate while standing (trip numbers, tripMetrics). Priced at the
   // last fill-up, or at the price typed in until there is one.
-  const idleL=wk.reduce((a,x)=>a+(x.idleL||0),0),price=await dieselPrice();
-  $('week').innerHTML=hstat('Distance',km.toFixed(0),'km')+hstat('Trips',wk.length,'')+hstat('Consumption',km>1?(fuel/km*100).toFixed(1):'–',wk.length&&wk.every(x=>x.src==='vw')?'L/100 · ECU':wk.some(x=>x.src==='vw')?'L/100 · ECU + est.':'L/100 · est.')+hstat('Fuel used',fuel.toFixed(1),'L')+hstat('Idling',fmt(idle),idle>=3600?'h:mm:ss':'min:s')+
-    (price?hstat('Burned idling',(idleL*price.lei).toFixed(2),`lei · ${idleL.toFixed(2)} L`)
-      :`<div><span class="k">Burned idling</span><span class="v">${idleL.toFixed(2)}</span><span class="u">L</span><button class="vbtn" type="button" id="btnPrice">Set the diesel price for lei</button></div>`);
-  if($('btnPrice'))$('btnPrice').onclick=()=>{$('priceForm').hidden=false;$('dPrice').focus();};
+  // v6.14: each trip at the price of its day (priceAt), the fuel as well as the idling
+  await loadPrices();const price=PRICES.length>0;
+  const idleL=wk.reduce((a,x)=>a+(x.idleL||0),0),idleLei=wk.reduce((a,x)=>a+(x.idleL||0)*(priceAt(x.start)?.lei??0),0),lei=wk.reduce((a,x)=>a+(tripCost(x)?.lei??0),0);
+  const setP=`<button class="vbtn" type="button" id="btnPrice">Set the diesel price for lei</button>`;
+  $('week').innerHTML=hstat('Distance',km.toFixed(0),'km')+hstat('Trips',wk.length,'')+hstat('Consumption',km>1?(fuel/km*100).toFixed(1):'–',wk.length&&wk.every(x=>x.src==='vw')?'L/100 · ECU':wk.some(x=>x.src==='vw')?'L/100 · ECU + est.':'L/100 · est.')+
+    (price?hstat('Fuel cost',lei.toFixed(2),`lei · ${fuel.toFixed(1)} L`):`<div><span class="k">Fuel used</span><span class="v">${fuel.toFixed(1)}</span><span class="u">L</span>${setP}</div>`)+hstat('Idling',fmt(idle),idle>=3600?'h:mm:ss':'min:s')+
+    (price?hstat('Burned idling',idleLei.toFixed(2),`lei · ${idleL.toFixed(2)} L`):hstat('Burned idling',idleL.toFixed(2),'L'));
+  if($('btnPrice'))$('btnPrice').onclick=openPriceForm;
   renderBadges(trips);
   // last trip
   const lt=trips[0];
@@ -2045,20 +2095,47 @@ async function renderFuel(trips){
       ${l&&l.l100!=null?`<div class="meta">${l.km.toFixed(0)} km since previous (${l.src}) · ${(l.leiKm*100).toFixed(0)} lei/100 km</div>`+(l.ecuL100!=null?`<div class="meta">Engine computer said ${l.ecuL100.toFixed(1)} L/100 · pump says ${l.l100.toFixed(1)} · ECU reads ${Math.abs(l.ecuL100/l.l100*100-100).toFixed(0)}% ${l.ecuL100<l.l100?'low':'high'}</div>`:''):'<div class="meta">The next full fill-up will give the consumption for this tank.</div>'}</div>
       <div class="res">${l&&l.l100!=null?l.l100.toFixed(1)+'<span class="meta"> L/100</span>':''}</div><button class="btn sm ghost" type="button" data-delfill="${f.id}">Delete</button></div>`;}).join(''):'<p class="muted small">Log each fill-up: litres, lei, and the odometer if you can. From the second full tank on, you get your real consumption and cost.</p>');
   $('btnApplyCal')&&($('btnApplyCal').onclick=()=>{calib=+sug.suggest.toFixed(2);store('golf-calib',String(calib));$('calib').value=calib.toFixed(2);renderHome();});
-  document.querySelectorAll('[data-delfill]').forEach(b=>b.onclick=async()=>{if(b.dataset.armed){await delRec('fills',b.dataset.delfill);syncFills();renderHome();}else{b.dataset.armed='1';b.textContent='Tap again to delete';}});
+  document.querySelectorAll('[data-delfill]').forEach(b=>b.onclick=async()=>{if(b.dataset.armed){await delRec('fills',b.dataset.delfill);syncFills();await loadPrices();renderHome();renderTrips();}else{b.dataset.armed='1';b.textContent='Tap again to delete';}});
+  // Which price the trips get now, and where it came from
+  const p=priceAt(Date.now()),day=ts=>new Date(ts).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  $('priceNote').innerHTML=`<p class="pnote">`+(p?`Trips are priced at <b>${p.lei.toFixed(2)} lei/L</b>, ${p.src==='fill'?`the fill-up of ${day(p.at)}`:'the price typed in'}. Each fill-up sets the price from its time on. <button class="vbtn" type="button" id="btnPrice2">Type a new price</button>`
+    :`Log a fill-up, or <button class="vbtn" type="button" id="btnPrice2">type the diesel price</button>, and each trip shows what its fuel cost.`)+`</p>`;
+  $('btnPrice2').onclick=openPriceForm;
 }
-$('btnFillOpen').onclick=()=>{$('fillForm').hidden=!$('fillForm').hidden;if(!$('fillForm').hidden)$('fLit').focus();};
+// v6.14: a fill-up also sets the diesel price from its time on, so the form shows the price per litre it works out, and asks
+// when (now, unless it is logged later: the trips in between are then priced right).
+const localInput=ts=>{const d=new Date(ts-new Date(ts).getTimezoneOffset()*60000);return d.toISOString().slice(0,16);};
+function fillPerL(){const l=+$('fLit').value,p=+$('fLei').value;
+  $('fPerL').innerHTML=l>0&&p>0?`<b>${(p/l).toFixed(2)} lei/L</b> · the price for trips from then on`:'Litres and lei give the price per litre.';}
+$('fLit').oninput=$('fLei').oninput=fillPerL;
+$('btnFillOpen').onclick=()=>{$('fillForm').hidden=!$('fillForm').hidden;if(!$('fillForm').hidden){$('fAt').value=localInput(Date.now());$('fAt').max=localInput(Date.now()+3600000);fillPerL();$('fLit').focus();}};
 $('btnFillCancel').onclick=()=>{$('fillForm').hidden=true;};
 $('fillForm').onsubmit=async e=>{e.preventDefault();
-  const f={id:'f'+Date.now(),at:Date.now(),litres:+(+$('fLit').value).toFixed(2),lei:+(+$('fLei').value).toFixed(2),odo:$('fOdo').value?Math.round(+$('fOdo').value):null,full:$('fFull').checked};
-  if(!(f.litres>0&&f.lei>0))return;await put('fills',f);$('fillForm').reset();$('fFull').checked=true;$('fillForm').hidden=true;syncFills();renderHome();};
+  let at=$('fAt').value?new Date($('fAt').value).getTime():NaN;if(!(at>0)||at>Date.now())at=Date.now();
+  const f={id:'f'+Date.now(),at,litres:+(+$('fLit').value).toFixed(2),lei:+(+$('fLei').value).toFixed(2),odo:$('fOdo').value?Math.round(+$('fOdo').value):null,full:$('fFull').checked};
+  if(!(f.litres>0&&f.lei>0))return;await put('fills',f);$('fillForm').reset();$('fFull').checked=true;$('fillForm').hidden=true;syncFills();await loadPrices();renderHome();renderTrips();};
 async function syncFills(){if(!gh.token)return;try{await ghPut('fills.json',JSON.stringify((await getAll('fills')).sort((a,b)=>a.at-b.at),null,1),'Fill-ups');}catch(e){log('Sync fills: '+e.message);}}
 
 // =============== v5.10: idling cost, the face, badges, one trip up close ===============
-// Diesel price for the idling cost: the last fill-up's, else the one typed in (until the first fill-up is logged).
-async function dieselPrice(){const f=(await getAll('fills')).sort((a,b)=>b.at-a.at)[0];if(f&&f.litres>0)return {lei:f.lei/f.litres,typed:false};
-  const p=+(recall('golf-diesel-price')||0);return p>0?{lei:p,typed:true}:null;}
-$('priceForm').onsubmit=e=>{e.preventDefault();const v=+$('dPrice').value;if(!(v>0))return;store('golf-diesel-price',String(v));$('priceForm').hidden=true;renderHome();};
+// v6.14: what diesel cost when, so each trip has its price. Every fill-up (paid ÷ litres, at the time it was made) and every
+// price typed in (golf-diesel-prices, [{at,lei}]) is a point in time. A trip is priced at the latest point before it began;
+// trips older than the first point, at the first. The single typed price of v5.10-v6.13 becomes that first point.
+let PRICES=[];
+const typedPrices=()=>{try{const a=JSON.parse(recall('golf-diesel-prices')||'[]');return Array.isArray(a)?a.filter(p=>p&&p.lei>0&&p.at>=0):[];}catch(e){return [];}};
+async function loadPrices(){
+  const fills=(await getAll('fills')).filter(f=>f.litres>0&&f.lei>0).map(f=>({at:f.at,lei:f.lei/f.litres,src:'fill'}));
+  let typed=typedPrices();const old=+(recall('golf-diesel-price')||0);
+  if(!typed.length&&old>0){typed=[{at:0,lei:old}];store('golf-diesel-prices',JSON.stringify(typed));}
+  PRICES=fills.concat(typed.map(p=>({at:p.at,lei:p.lei,src:'typed'}))).sort((a,b)=>a.at-b.at);}
+function priceAt(ts){let p=PRICES[0]||null;for(const q of PRICES)if(q.at<=ts)p=q;return p;}
+function tripCost(t){const p=priceAt(t.start);return p&&t.fuelL!=null?{lei:+(t.fuelL*p.lei).toFixed(2),perL:+p.lei.toFixed(2),src:p.src,from:p.at}:null;}
+async function dieselPrice(){await loadPrices();const p=priceAt(Date.now());return p?{lei:p.lei,typed:p.src==='typed'}:null;}
+function openPriceForm(){const p=priceAt(Date.now());$('dPrice').value=p?p.lei.toFixed(2):'';$('priceForm').hidden=false;$('priceForm').scrollIntoView({block:'nearest'});$('dPrice').focus();}
+// A price typed in counts from now on. Typed again before any trip has used it, it replaces itself (a correction).
+$('priceForm').onsubmit=async e=>{e.preventDefault();const v=+(+$('dPrice').value).toFixed(2);if(!(v>0))return;
+  const typed=typedPrices(),last=typed[typed.length-1],trips=await getAll('trips');
+  if(last&&last.at>0&&!trips.some(t=>t.start>=last.at))last.lei=v;else typed.push({at:Date.now(),lei:v});
+  store('golf-diesel-prices',JSON.stringify(typed));store('golf-diesel-price',String(v));$('priceForm').hidden=true;await loadPrices();renderHome();renderTrips();};
 $('btnPriceCancel').onclick=()=>{$('priceForm').hidden=true;};
 
 // Numbers worked out from a trip's own rows: when the car first moved, the fuel burned standing still, the hardest acceleration
@@ -2541,22 +2618,29 @@ function engSummary(e){if(!e)return null;
   if(e.st&&e.st.length){o.injStart=med(e.st.map(r=>r[0]));o.torsion=med(e.st.map(r=>r[1]));o.stN=e.st.length;}
   if(e.g70)o.g70=e.g70;if(e.g73)o.g73=e.g73;
   return Object.keys(o).length?o:null;}
-const ENG=['inj1','inj2','inj3','inj4','idleQ','injStart','injDur','torsion','tqReq','tqLimRpm','tqLimAir'];
-// v6.13: ACKs cut short (see writeCut) stop for the rest of the trip at the first sign one went missing: the engine
+const ENG=['inj1','inj2','inj3','inj4','idleQ','injStart','injDur','torsion','tqReq','tqLimRpm','tqLimAir','sw6','sw6b'];
+// v6.13: ACKs cut short (see writeCut) stop until the engine next starts at the first sign one went missing: the engine
 // computer sending a packet again that our ACK should have settled (rare in the drive logs before this: about once in four
 // hours of reading). As a backstop, 3 packets sent again within 30 s for any reason (those logs never had more than 2 in a
 // minute, all ACKs crossing on the way), or one in the 5 s before a drop.
-function vwCutLost(n){if(CUT.off||!n)return;CUT.off='the engine computer missed an ACK';log('VW mode: ACKs wait as before for the rest of this trip: '+CUT.off);}
-function vwCutWatch(n){if(CUT.off||!n)return;const now=performance.now();CUT.rep=CUT.rep.filter(t=>now-t<30000);for(let i=0;i<n;i++)CUT.rep.push(now);
-  if(CUT.rep.length>=3){CUT.off='the engine computer sent 3 packets again within 30 s';log('VW mode: ACKs wait as before for the rest of this trip: '+CUT.off);}}
-function vwCutDrop(){if(CUT.off||!(VW.cut>0))return;const now=performance.now();
-  if(CUT.rep.some(t=>now-t<5000)){CUT.off='a drop right after the engine computer sent a packet again';log('VW mode: ACKs wait as before for the rest of this trip: '+CUT.off);}}
+// v6.14: these count only while a trip records with the engine turning. Switching off ends the channel in the middle of an
+// exchange, which looked like a missed ACK, and the verdict (kept per trip then) carried over into the next drive.
+const cutHeeds=()=>!CUT.off&&!!rec&&(live.rpm??0)>=300;
+function cutStop(why){CUT.off=why;log('VW mode: ACKs wait as before until the engine next starts: '+why);}
+function vwCutLost(n){if(n&&cutHeeds())cutStop('the engine computer missed an ACK');}
+function vwCutWatch(n){if(!n||!cutHeeds())return;const now=performance.now();CUT.rep=CUT.rep.filter(t=>now-t<30000);for(let i=0;i<n;i++)CUT.rep.push(now);
+  if(CUT.rep.length>=3)cutStop('the engine computer sent 3 packets again within 30 s');}
+function vwCutDrop(){if(!(VW.cut>0)||!cutHeeds())return;const now=performance.now();
+  if(CUT.rep.some(t=>now-t<5000))cutStop('a drop right after the engine computer sent a packet again');}
 const MAX_TQ=250;   // BLS: 250 Nm
 function vwApply(g,raw){
   const N=i=>{const t=raw[i];if(!t)return null;const f=VWF[t[0]];if(!f)return null;const v=f(t[1],t[2])[0];return typeof v==='number'&&isFinite(v)?v:null;};
   const S=(k,v)=>{if(v!=null)setLive(k,v);};
   if(g===15){S('rpm',N(0));const tq=N(1);if(tq!=null){setLive('torque',tq);setLive('load',Math.max(0,Math.min(100,tq/MAX_TQ*100)));}S('fuelrate',N(2));}
-  else if(g===6){const v=N(0);if(v!=null&&v<260)setLive('speed',v);}
+  else if(g===6){const v=N(0);if(v!=null&&v<260)setLive('speed',v);
+    // v6.14: its switch bytes (fields 2 and 4: brake, clutch and cruise-control switches; which bit is which is not known yet)
+    // go into each row, so a few drives can show which bit is the clutch pedal: what the gear display lacks at low speed.
+    const s2=raw[1],s4=raw[3];if(s2&&s2[0]===16)setLive('sw6',s2[2]);if(s4&&s4[0]===16)setLive('sw6b',s4[2]);}
   else if(g===11){S('rpm',N(0));const sp=N(1),ac=N(2);if(ac!=null)setLive('map',ac/10);
     if(sp!=null)setLive('boostSpec',Math.max(-0.2,(sp/10-(baroBase??99))/100));S('n75',N(3));}
   else if(g===3){S('rpm',N(0));S('airSpec',N(1));const a=N(2);S('airAct',a);if(a!=null&&live.rpm)setLive('maf',a*live.rpm/30/1000);}
@@ -2672,11 +2756,13 @@ async function vwLost(gen,dead){
     VWL.fellBack=true;VWL.fbAt=performance.now();initElm();return false;
   }finally{clearInterval(tk);VWL.reopening=false;}
 }
-async function vwPoll(){loopsRunning++;try{
+async function vwPoll(again=false){loopsRunning++;try{
   const gen=++pollGen;VWL.live=true;VWL.used=true;obdLive=false;waitStart=false;   // running: no start left to catch
   let k=0,miss=0,slow=false;const sl={i:0,idle:0,turn:false,at:{70:performance.now()-270000,73:performance.now()-265000}};   // the DPF counters: 30 s in, then every 5 minutes
-  // ACKs cut short: tried afresh on every trip
-  const tid=(rec||paused)?.id??null;if(CUT.trip!==tid){CUT.trip=tid;CUT.off=null;CUT.rep=[];}
+  // ACKs cut short: tried afresh with every engine start and every new connection. (v6.13 keyed it to the trip, whose id is
+  // not known yet when the channel opens, so a later drive could inherit an earlier one's verdict.) Not when VW mode comes back
+  // after a fallback to standard OBD: the engine has been running all along, and the verdict stands.
+  if(!again){CUT.off=null;CUT.rep=[];}
   if(!CUT.off&&!canCut()){CUT.off='the adapter offers no confirmed writes';log('VW mode: ACKs wait as before: '+CUT.off);}
   const lost=async()=>{vwCutDrop();const dead=VW.dead;VW.dead=false;miss=0;return vwLost(gen,dead);};   // (a lost ACK found by a channel test is caught below)
   while(connected&&!demo&&gen===pollGen){
