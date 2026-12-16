@@ -481,7 +481,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.17</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.18</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -984,9 +984,13 @@ async function knownAdapter(){
 // comes back paused and stored as open again; the engine (still running, or started) resumes it the usual way (tripAuto),
 // and the time between counts as a stop only if the engine stopped.
 let lastStop=null;
+// v6.18: from STOP until the next START the home card counts the link as gone, though it takes a moment to close: with the
+// trip already closed and the link still up, the card would otherwise read "connected, engine off" and show the start steps.
+let stopping=false;
+const linked=()=>connected&&!stopping;
 async function startSession(){
   if(demo||wantConnected||connected||linking)return;
-  sessionAt=Date.now();parkedSince=null;btProblem('');log('START pressed');
+  stopping=false;sessionAt=Date.now();parkedSince=null;btProblem('');log('START pressed');
   if(lastStop&&Date.now()-lastStop.at<60000&&!rec&&!paused){
     paused=lastStop.t;pausedAt=lastStop.pausedAt;await flushChunk(paused);
     log('START within a minute of STOP: carrying on trip '+paused.id);renderTripState(true);renderTrips();}
@@ -998,7 +1002,7 @@ async function stopSession(why){
   // the log says if the app still had the engine running when STOP came (it takes a moment to see the engine stop)
   log((why||'STOP pressed: letting go of the adapter')+(!why&&connected&&engineOn()?' (the app still had the engine running)':''));
   // the link goes first, so no new trip can start from the running engine while this one is being closed
-  wantConnected=false;clearTimeout(reconTimer);reconSince=null;waitStart=false;
+  stopping=true;wantConnected=false;clearTimeout(reconTimer);reconSince=null;waitStart=false;
   pollGen++;   // a reading still on its way from the adapter is dropped, not applied
   if(connected||linking)dropLink();
   // and the last readings go with it: revs kept from a running engine would start a new trip the moment this one closes
@@ -1458,10 +1462,10 @@ let tripStateT=0;
 function renderTripState(force){
   const nowMs=Date.now();if(!force&&nowMs-tripStateT<1000)return;tripStateT=nowMs;
   const c=$('tripState'),i=$('tripInfo');
-  $('miniDot').className='mdot'+(rec?' rec':connected?' ok':'');$('miniTrip').textContent=rec?'REC '+fmt((Date.now()-rec.start)/1000)+' · '+rec.km.toFixed(1)+' km':paused?'Paused':connected?'Connected':'Not connected';
+  $('miniDot').className='mdot'+(rec?' rec':linked()?' ok':'');$('miniTrip').textContent=rec?'REC '+fmt((Date.now()-rec.start)/1000)+' · '+rec.km.toFixed(1)+' km':paused?'Paused':linked()?'Connected':'Not connected';
   if(rec){c.className='chip rec';c.textContent='Trip '+fmt((Date.now()-rec.start)/1000);i.textContent=rec.km.toFixed(1)+' km'+(rec.demo?' · demo':'');$('chipRec').hidden=false;$('chipRec').textContent=c.textContent;}
   else if(paused){c.className='chip warn';c.textContent='Paused';i.textContent='carries on when you start again';$('chipRec').hidden=true;}
-  else{c.className='chip';c.textContent='No trip';i.textContent=connected?'starts with the engine':'';$('chipRec').hidden=true;}
+  else{c.className='chip';c.textContent='No trip';i.textContent=linked()?'starts with the engine':'';$('chipRec').hidden=true;}
 }
 function sampleTrip(now){
   if(!rec)return;if(now-rec.last<500)return;const dt=Math.min(3,(now-rec.last)/1000);rec.last=now;
@@ -2014,16 +2018,19 @@ function startStep(){
 let prevStep=null;
 function renderStatus(){
   const now=Date.now(),v1=x=>x==null?'–':x.toFixed(1)+' V',u=startUi||{};
-  let st='off',sl='Offline',title,text,S=null;
+  let st='off',sl='Offline',title,text,S=null;const on=linked();
   // Titles short enough for one line on a narrow phone, every line under it at most three lines.
   if(demo){title='Demo';text='Invented values, not your car.';}
-  else if(connected&&((live.rpm??0)>300||rec)){st='run';sl=VWL.live?'Live · VW direct':obdLive?'Live · standard OBD':'Reconnecting';title='Engine on';
+  else if(on&&((live.rpm??0)>300||rec)){st='run';sl=VWL.live?'Live · VW direct':obdLive?'Live · standard OBD':'Reconnecting';title='Engine on';
     const fresh=u.ok&&now-u.at<180000;text=(fresh?'Start recorded. ':'')+'Tap DRIVE once the phone is on its stand.';if(fresh)S={k:'done'};}
   else if(parkedSince){sl='Trip ended';title='Car parked';text='Off for an hour with the adapter out of reach, so the trip ended. Press START with the key out.';}
-  else if(connected){st='conn';sl='Adapter connected';
+  else if(on){st='conn';sl='Adapter connected';
     // just after a start, until the engine computer answers (once it has, and the engine stops again, the battery decides)
     const justStarted=u.at&&now-u.at<90000&&!(lastRunAt>u.at);
     S=justStarted?{k:u.ok?'done':'caught',ui:true}:startStep();
+    // v6.18: with the trip paused after a drive, the card says so and nothing more: no "reading the battery" or "turn the
+    // key" as if starting out. The steps come back only once the key is turned again (glow plugs, starter, engine).
+    if(paused&&['setup','rest','key'].includes(S.k))S={...S,k:'off'};
     const glow=S.glowing?`Glow plugs heating, the battery at ${v1(S.vNow)}.`:S.glowMin!=null?`The glow plugs pulled it to ${v1(S.glowMin)}.`:'Watching the glow plugs.';
     [title,text]={setup:['Connecting','Setting up the adapter. Keep the key out.'],
       rest:['Reading battery',`Reading the battery${S.drove?'':' at rest'}. Keep the key out a moment longer.`],
@@ -2037,10 +2044,10 @@ function renderStatus(){
   else if(wantConnected){st='look';sl='Searching';title='Searching…';text=afterDrive(Date.now())?'Keep the key out until it connects: the steps come right after.':'Keep the key out: the battery gets read at rest first.';S={k:'search'};}
   else{title='Car parked';text='Press START with the key out, so the battery gets read at rest.';}
   put$('hTitle','text',title);put$('hSub','text',text);put$('hState','text',sl);
-  const bs=demo?'off':connected?(engineOn()?'run':'on'):wantConnected?'look':'off',sb=$('btnStart');
+  const bs=demo?'off':on?(engineOn()?'run':'on'):wantConnected?'look':'off',sb=$('btnStart');
   if(sb.dataset.s!==bs){sb.dataset.s=bs;sb.setAttribute('aria-label',bs==='off'?'Start: connect to the car and read the battery':'Stop: end the trip and let go of the adapter');}
-  if(connected&&live.volt!=null)put$('hVolt','text',live.volt.toFixed(1));   // in step with the steps, not a second behind
-  $('hLive').classList.toggle('off',!(connected||demo));$('hero').dataset.state=st;$('hero').dataset.step=S?.k==='key'?'go':'';
+  if(on&&live.volt!=null)put$('hVolt','text',live.volt.toFixed(1));   // in step with the steps, not a second behind
+  $('hLive').classList.toggle('off',!(on||demo));$('hero').dataset.state=st;$('hero').dataset.step=S?.k==='key'?'go':'';
   // the three steps: [state, value] each
   const k=S?.k,r1=['done',v1(S?.restV)];
   const L={search:[['wait','adapter'],[],[]],setup:[['wait','setting up'],[],[]],rest:[['now',S?.restV!=null?v1(S.restV):'reading'],[],[]],
