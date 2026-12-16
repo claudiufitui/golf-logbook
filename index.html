@@ -481,7 +481,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.18</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.19</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -1636,7 +1636,8 @@ async function syncPending(force){
 // counted while the engine channel was down, say), the corrected figures go into fixes.json in the data repo, and the app
 // copies them into its own copy of the trip. Its pages and totals then match the repo, and sending the trip again keeps
 // the correction. Only these fields are taken; the trip's rows stay as they were recorded.
-const FIX_KEYS=['km','fuelL','avgL100','idleS','idleL','fixed'];
+// v6.19: the starts too, with the trip's rest and cranking figures (a start the app missed, or one it labelled wrongly).
+const FIX_KEYS=['km','fuelL','avgL100','idleS','idleL','starts','restV','crankV','fixed'];
 async function applyFixes(){
   if(!gh.token||!gh.repo)return;
   let fx;try{const txt=await ghText('fixes.json');if(!txt)return;fx=JSON.parse(txt);}catch(e){log('Corrections: '+e.message);return;}
@@ -2437,9 +2438,9 @@ async function openTrip(id){
     ${mine.length?`<div class="badges">${mine.map(b=>`<div class="badge" style="--bc:${BADGE[b.k].c}">${badgeIcon(b.k)}<span class="tx"><b>${BADGE[b.k].t}</b><span>${b.txt}</span></span></div>`).join('')}</div>`:''}
     <div class="panel" id="tvMapP"><div class="sec-h"><h2>Route</h2><span class="sum-note">blue: start · white: end · grey: idling</span></div><div class="tv-map" id="tvMap"></div></div>
     ${charts?`<div class="tv-read" id="tvRead">Slide a finger along a chart to read any moment.</div><div class="panel">${charts}</div>`:''}
-    ${sc?`<div class="panel"><div class="sec-h"><h2>The start</h2><span class="sum-note">volts · seconds from the starter</span></div>${sc}
-      <div class="legend" style="margin-top:6px"><span><i style="background:var(--cool)"></i>key halfway</span><span><i style="background:var(--bad)"></i>starter</span><span><i style="background:color-mix(in srgb,var(--fg) 45%,transparent)"></i>charging</span></div>
-      <p class="tv-sub">${s0.restV.toFixed(1)} V at rest${s0.halfS!=null?` · key halfway ${s0.halfS} s`+(s0.glowV!=null?`, the glow plugs pulled it to ${s0.glowV} V`:''):''}${s0.crankMed!=null?` · starter ${s0.crankS??'–'} s at ${s0.crankMed.toFixed(1)} V`:''}${s0.altS!=null?` · charging ${s0.altS} s after it caught`:''}</p></div>`:''}
+    ${sc||s0?.crankMed!=null?`<div class="panel"><div class="sec-h"><h2>The start</h2><span class="sum-note">${sc?'volts · seconds from the starter':'no battery curve kept for this start'}</span></div>${sc}
+      ${sc?`<div class="legend" style="margin-top:6px"><span><i style="background:var(--cool)"></i>key halfway</span><span><i style="background:var(--bad)"></i>starter</span><span><i style="background:color-mix(in srgb,var(--fg) 45%,transparent)"></i>charging</span></div>`:''}
+      <p class="tv-sub">${s0.restV!=null?s0.restV.toFixed(1)+' V at rest':'No reading with the key out'}${s0.halfS!=null?` · key halfway ${s0.halfS} s`+(s0.glowV!=null?`, the glow plugs pulled it to ${s0.glowV} V`:''):''}${s0.crankMed!=null?` · starter ${s0.crankS??'–'} s at ${s0.crankMed.toFixed(1)} V`:''}${s0.altS!=null?` · charging ${s0.altS} s after it caught`:''}</p></div>`:''}
     ${engPanel(t,rows)}
     <div class="panel"><div class="sec-h"><h2>Idling</h2><span class="sum-note">${idles.length?fmt(idleTot)+' in '+idles.length+' stop'+(idles.length>1?'s':'')+' of 20 s or more':''}</span></div>
       ${idles.length?`<ul class="idles">${idles.map((i,n)=>`<li><span>${hm(t.start+i.a*1000)}${n===0&&i.a<15?' · before setting off':''}</span><span>${fmt(i.b-i.a)}</span></li>`).join('')}</ul>`:'<p class="muted small" style="margin:0">No stops of 20 s or more with the engine running.</p>'}</div>
