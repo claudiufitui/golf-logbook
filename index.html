@@ -126,6 +126,15 @@ label.check input{width:20px;height:20px;accent-color:var(--accent)}
 .ss.dm .ss-face{gap:5px}
 .ss.dm .wheel{width:30px;height:30px;color:var(--fg)}
 .ss.dm b{color:var(--fg);opacity:.85}
+/* v6.17: the engine-data switch, VW direct or standard OBD; the lit word is the one in use. Red while on standard OBD, the
+   mode with fewer sensors, so it isn't left on by mistake. Three round buttons share the row, so they shrink a little on
+   narrow screens. */
+.hero-actions{gap:clamp(12px,4.5vw,32px)}
+.hero-actions .ss{width:clamp(78px,23vw,96px);height:clamp(78px,23vw,96px)}
+.ss.md{--ring:#77838d;--glow:rgba(255,255,255,.06)}
+.ss.md[data-src=obd]{--ring:var(--crimson);--glow:color-mix(in srgb,var(--crimson) 45%,transparent)}
+.ss.md[data-src=vw] .s1,.ss.md[data-src=obd] .s2{font-size:16px;color:var(--fg);text-shadow:0 0 10px rgba(255,255,255,.3)}
+.ss.md:disabled{opacity:.5;cursor:default}
 .ss{--ring:#2b333b;--glow:transparent;position:relative;flex:none;width:96px;height:96px;border-radius:50%;padding:0;border:0;cursor:pointer;
   background:radial-gradient(circle at 50% 30%,#46505a,#1b2128 55%,#0b0f12);box-shadow:0 3px 12px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.14);
   -webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
@@ -472,7 +481,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.16</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.17</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -510,6 +519,9 @@ details.sub>.inner{padding:0 0 14px}
         <div class="hero-actions">
           <button class="ss" id="btnStart" data-s="off" aria-label="Start: connect to the car">
             <span class="ss-face" aria-hidden="true"><b class="w1">START</b><b class="w2">STOP</b></span>
+          </button>
+          <button class="ss md" id="btnSrc" type="button" data-src="vw" aria-label="Engine data: VW direct. Tap for standard OBD">
+            <span class="ss-face" aria-hidden="true"><b class="s1">VW</b><b class="s2">OBD</b></span>
           </button>
           <button class="ss dm" id="btnDrive" aria-label="Drive mode: the dashboard">
             <span class="ss-face" aria-hidden="true"><svg class="wheel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.5 10.5c3-1 5.8-1.5 8.5-1.5s5.5.5 8.5 1.5M10 13.8l-3 6.4M14 13.8l3 6.4"/></svg><b>DRIVE</b></span>
@@ -2961,8 +2973,24 @@ async function vRun(kind){
 
 $('transportSel').value=transport;
 $('srcSel').value=src;
-$('srcSel').onchange=async()=>{src=$('srcSel').value;store('golf-src',src);VWL.fellBack=false;log('Engine data: '+(src==='vw'?'VW direct':'standard OBD'));
-  if(connected&&!VW.busy){await stopLoops();if(VW.open){await vClose();VW.open=false;}VWL.live=false;vwWait=false;initElm();}};
+// v6.17: the same choice as Engine data in Settings, as a button on the home page. Standard OBD has no reply deadline, so it
+// keeps the data coming while the phone's Bluetooth is busy with audio; VW direct reads far more. The button changes only
+// when tapped, and the choice is kept for the next trips.
+let srcSwitching=false;
+function renderSrcBtn(){const b=$('btnSrc');b.dataset.src=src;b.disabled=srcSwitching;
+  b.setAttribute('aria-label',src==='vw'?'Engine data: VW direct. Tap for standard OBD':'Engine data: standard OBD. Tap for VW direct');}
+async function setSrc(v){
+  if(srcSwitching){$('srcSel').value=src;return;}
+  if(v===src)return;
+  src=v;store('golf-src',src);VWL.fellBack=false;$('srcSel').value=src;log('Engine data: '+(src==='vw'?'VW direct':'standard OBD'));
+  if(!connected||VW.busy)return renderSrcBtn();
+  srcSwitching=true;renderSrcBtn();
+  try{await stopLoops();if(VW.open){await vClose();VW.open=false;}VWL.live=false;vwWait=false;await initElm();}
+  finally{srcSwitching=false;renderSrcBtn();}
+}
+$('srcSel').onchange=()=>setSrc($('srcSel').value);
+$('btnSrc').onclick=()=>setSrc(src==='vw'?'obd':'vw');
+renderSrcBtn();
 if(!navigator.serial){$('transportSel').querySelector('[value=serial]').disabled=true;$('transportHint').textContent='This browser can’t use classic Bluetooth, so the app uses Bluetooth LE.';}
 $('transportSel').onchange=()=>{if(connected){wantConnected=false;dropLink();}setTransport($('transportSel').value);log('Connection type: '+transport);};
 // START and STOP, each on a plain tap (a tap is also what lets the phone show the adapter list the first time)
