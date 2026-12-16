@@ -472,7 +472,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.15</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.16</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -1615,6 +1615,23 @@ async function syncPending(force){
     else ghStatus(`Sent ${list.length} trip${list.length>1?'s':''} · ${at}`,'ok');renderTrips();
   }catch(e){ghStatus('Couldn’t send: '+e.message,'bad');log('Sync: '+e.message);}
   finally{syncing=false;if(syncAgain)syncPending();}
+}
+// v6.16: corrections from the data repo. When a stored trip's figures turn out wrong afterwards (fuel and idling not
+// counted while the engine channel was down, say), the corrected figures go into fixes.json in the data repo, and the app
+// copies them into its own copy of the trip. Its pages and totals then match the repo, and sending the trip again keeps
+// the correction. Only these fields are taken; the trip's rows stay as they were recorded.
+const FIX_KEYS=['km','fuelL','avgL100','idleS','idleL','fixed'];
+async function applyFixes(){
+  if(!gh.token||!gh.repo)return;
+  let fx;try{const txt=await ghText('fixes.json');if(!txt)return;fx=JSON.parse(txt);}catch(e){log('Corrections: '+e.message);return;}
+  let n=0;
+  for(const [id,f] of Object.entries(fx?.trips||{})){
+    const t=(await getAll('trips',id))[0];if(!t||!f||typeof f!=='object')continue;
+    const keys=FIX_KEYS.filter(k=>k in f&&JSON.stringify(t[k])!==JSON.stringify(f[k]));if(!keys.length)continue;
+    for(const k of keys)t[k]=f[k];
+    if(await put('trips',t))n++;
+  }
+  if(n){log(`Corrections from the data repo: ${n} trip${n>1?'s':''} updated`);renderTrips();renderHome();}
 }
 $('btnGhSave').onclick=()=>{const tok=$('ghToken').value.trim();gh.repo=$('ghRepo').value.trim()||gh.repo;store('golf-gh-repo',gh.repo);
   if(tok&&!tok.startsWith('••')){gh.token=tok;store('golf-gh-token',tok);$('ghToken').value='••••••••';}
@@ -3009,7 +3026,7 @@ const swReady=new Promise(res=>{
 // v6.3: opening the app doesn't reach for the car (it's read away from it too): START does. The one exception is a trip the
 // phone closed the app in the middle of (paused less than an hour ago): that session picks up by itself.
 openDb().then(async()=>{await reviveTrips();renderTrips();renderHome();await swReady;
-  if(!swReloading){if(paused&&!demo){lastRunAt=Math.max(lastRunAt,pausedAt);sessionAt=pausedAt-1;log('Picking up the session of the paused trip');autoConnect();}syncPending();}});
+  if(!swReloading){if(paused&&!demo){lastRunAt=Math.max(lastRunAt,pausedAt);sessionAt=pausedAt-1;log('Picking up the session of the paused trip');autoConnect();}applyFixes().finally(()=>syncPending());}});
 // When a new version takes over: reload once, but only if Bluetooth isn't open or opening. Otherwise it waits for next time.
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!swReloading&&!rec&&!connected&&!wantConnected){swReloading=true;location.reload();}});
 updateCockpit(performance.now());
