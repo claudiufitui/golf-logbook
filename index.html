@@ -157,6 +157,10 @@ label.check input{width:20px;height:20px;accent-color:var(--accent)}
 .stats>div{display:flex;flex-direction:column;min-width:0;gap:2px}
 .stats .v{font-family:var(--display);font-weight:600;font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:460px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.livebar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* v6.20: the period switch above the home page's driving numbers; indigo marks the period that's on */
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:14px;background:var(--panel2);border:1px solid var(--hair);border-radius:12px}
+.seg button{font:600 13px var(--body);color:var(--muted);background:none;border:0;border-radius:9px;min-height:38px;padding:0 6px;cursor:pointer;transition:background .15s,color .15s}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
 
 /* ---- health ---- */
 .health{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -481,7 +485,7 @@ details.sub>.inner{padding:0 0 14px}
 </div>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.19</small></div>
+    <div class="brand"><span class="mark">Golfozaur <b>3000</b></span><small>1.9 TDI BLS · v6.20</small></div>
     <div class="chips">
       <span class="chip rec" id="chipRec" hidden>REC</span>
       <span class="chip" id="chipSrc" hidden>VW</span>
@@ -536,8 +540,11 @@ details.sub>.inner{padding:0 0 14px}
       </div>
 
       <div class="panel">
-        <div class="sec-h"><h2>Last 7 days</h2></div>
-        <div class="stats" id="week"></div>
+        <div class="sec-h"><h2 id="rangeTitle">Last 7 days</h2><span class="sum-note" id="rangeNote"></span></div>
+        <div class="seg" id="rangeSeg" role="group" aria-label="Period">
+          <button type="button" data-range="7" aria-pressed="true">7 days</button><button type="button" data-range="30" aria-pressed="false">30 days</button><button type="button" data-range="all" aria-pressed="false">All time</button>
+        </div>
+        <div class="stats" id="rangeStats"></div>
       </div>
 
       <div class="panel">
@@ -1957,6 +1964,30 @@ function updateCockpit(now){
 const dayMs=86400000;
 function hstat(k,v,u){return `<div><span class="k">${k}</span><span class="v">${v}</span>${u?`<span class="u">${u}</span>`:''}</div>`;}
 function hline(state,title,detail){return `<li><span class="dot ${state}"></span><b>${title}</b><span class="d">${detail}</span></li>`;}
+// v6.20: the driving numbers for the last 7 days, the last 30 days or every trip since the first one, as the switch on the panel
+// says. The choice is remembered in local storage; the numbers are worked out the same way for each period.
+let homeTrips=[];
+const RANGES={'7':{t:'Last 7 days',ms:7*dayMs},'30':{t:'Last 30 days',ms:30*dayMs},all:{t:'All time',ms:Infinity}};
+function renderRange(){
+  let r=recall('golf-range');if(!RANGES[r])r='7';
+  const R=RANGES[r],trips=homeTrips,wk=trips.filter(x=>Date.now()-x.start<R.ms);
+  $('rangeTitle').textContent=R.t;
+  const first=trips.length?new Date(trips[trips.length-1].start):null;
+  $('rangeNote').textContent=r==='all'&&first?'since '+first.toLocaleDateString('en-GB',{day:'numeric',month:'short',...(first.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})}):'';
+  for(const b of $('rangeSeg').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.range===r));
+  const km=wk.reduce((a,x)=>a+(x.km||0),0),fuel=wk.reduce((a,x)=>a+(x.fuelL||0),0),idle=wk.reduce((a,x)=>a+(x.idleS||0),0);
+  // v5.10: what the idling cost, from the engine computer's own fuel rate while standing (trip numbers, tripMetrics). Priced at the
+  // last fill-up, or at the price typed in until there is one.
+  // v6.14: each trip at the price of its day (priceAt), the fuel as well as the idling
+  const price=PRICES.length>0;
+  const idleL=wk.reduce((a,x)=>a+(x.idleL||0),0),idleLei=wk.reduce((a,x)=>a+(x.idleL||0)*(priceAt(x.start)?.lei??0),0),lei=wk.reduce((a,x)=>a+(tripCost(x)?.lei??0),0);
+  const setP=`<button class="vbtn" type="button" id="btnPrice">Set the diesel price for lei</button>`;
+  $('rangeStats').innerHTML=hstat('Distance',km.toFixed(0),'km')+hstat('Trips',wk.length,'')+hstat('Consumption',km>1?(fuel/km*100).toFixed(1):'–',wk.length&&wk.every(x=>x.src==='vw')?'L/100 · ECU':wk.some(x=>x.src==='vw')?'L/100 · ECU + est.':'L/100 · est.')+
+    (price?hstat('Fuel cost',lei.toFixed(2),`lei · ${fuel.toFixed(1)} L`):`<div><span class="k">Fuel used</span><span class="v">${fuel.toFixed(1)}</span><span class="u">L</span>${setP}</div>`)+hstat('Idling',fmt(idle),idle>=3600?'h:mm:ss':'min:s')+
+    (price?hstat('Burned idling',idleLei.toFixed(2),`lei · ${idleL.toFixed(2)} L`):hstat('Burned idling',idleL.toFixed(2),'L'));
+  if($('btnPrice'))$('btnPrice').onclick=openPriceForm;
+}
+$('rangeSeg').onclick=e=>{const b=e.target.closest('button[data-range]');if(!b)return;store('golf-range',b.dataset.range);renderRange();};
 // =============== home: the start, one step at a time ===============
 // v5.11: make it plain what stage the app is in, so the key doesn't get turned too early. Until now one
 // line covered the whole wait ("Reading the battery at rest. Then key halfway for the glow plugs, and start."), shown from the
@@ -2128,19 +2159,8 @@ async function renderHome(){
   const lug=recent.reduce((a,x)=>a+(x.lugS||0),0);
   if(recent.length&&lug>20)H.push(hline('warn','Driving: labouring at low revs',`${Math.round(lug)} s in recent trips with the pedal deep under 1300 rpm. Drop a gear before you accelerate hard.`));
   $('health').innerHTML=H.join('')||'<li class="muted small">Drive a few trips and this fills in.</li>';
-  // this week
-  const wk=trips.filter(x=>Date.now()-x.start<7*dayMs);
-  const km=wk.reduce((a,x)=>a+(x.km||0),0),fuel=wk.reduce((a,x)=>a+(x.fuelL||0),0),idle=wk.reduce((a,x)=>a+(x.idleS||0),0);
-  // v5.10: what the idling cost, from the engine computer's own fuel rate while standing (trip numbers, tripMetrics). Priced at the
-  // last fill-up, or at the price typed in until there is one.
-  // v6.14: each trip at the price of its day (priceAt), the fuel as well as the idling
-  await loadPrices();const price=PRICES.length>0;
-  const idleL=wk.reduce((a,x)=>a+(x.idleL||0),0),idleLei=wk.reduce((a,x)=>a+(x.idleL||0)*(priceAt(x.start)?.lei??0),0),lei=wk.reduce((a,x)=>a+(tripCost(x)?.lei??0),0);
-  const setP=`<button class="vbtn" type="button" id="btnPrice">Set the diesel price for lei</button>`;
-  $('week').innerHTML=hstat('Distance',km.toFixed(0),'km')+hstat('Trips',wk.length,'')+hstat('Consumption',km>1?(fuel/km*100).toFixed(1):'–',wk.length&&wk.every(x=>x.src==='vw')?'L/100 · ECU':wk.some(x=>x.src==='vw')?'L/100 · ECU + est.':'L/100 · est.')+
-    (price?hstat('Fuel cost',lei.toFixed(2),`lei · ${fuel.toFixed(1)} L`):`<div><span class="k">Fuel used</span><span class="v">${fuel.toFixed(1)}</span><span class="u">L</span>${setP}</div>`)+hstat('Idling',fmt(idle),idle>=3600?'h:mm:ss':'min:s')+
-    (price?hstat('Burned idling',idleLei.toFixed(2),`lei · ${idleL.toFixed(2)} L`):hstat('Burned idling',idleL.toFixed(2),'L'));
-  if($('btnPrice'))$('btnPrice').onclick=openPriceForm;
+  // the driving numbers, for the period the switch is on (renderRange)
+  await loadPrices();homeTrips=trips;renderRange();
   renderBadges(trips);
   // last trip
   const lt=trips[0];
